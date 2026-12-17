@@ -12,19 +12,19 @@
 </div>
 
 <div class="row">
-    <div class="col-2 mb-3 text-left mt-1">
+    <div class="col-2 mb-3 text-start mt-1">
         <strong>Video Id:</strong>
     </div>
-    <div class="col-2 mb-3 text-left mt-1">
+    <div class="col-2 mb-3 text-start mt-1">
         @Model.VideoId
     </div>
 </div>
 
 <div class="row">
-    <div class="col-2 mb-3 text-left mt-1">
+    <div class="col-2 mb-3 text-start mt-1">
         <strong>Video Creation:</strong>
     </div>
-    <div class="col-2 mb-3 text-left mt-1">
+    <div class="col-2 mb-3 text-start mt-1">
         @Model.CreationDateTime
     </div>
 </div>
@@ -32,37 +32,37 @@
 @if (Model.LastValidManifest is not null)
 {
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Title:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.LastValidManifest?.TryGetTitle()
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Description:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.LastValidManifest?.TryGetDescription()
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Manifest Creation:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.LastValidManifest?.CreationDateTime
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>ManifestReference:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.LastValidManifest?.ManifestReference
         </div>
     </div>
@@ -70,20 +70,20 @@
 else
 {
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Video Manifest:</strong>
         </div>
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             Missing valid manifest
         </div>
     </div>
 }
 
 <div class="row">
-    <div class="col-2 mb-3 text-left mt-1">
+    <div class="col-2 mb-3 text-start mt-1">
         <strong>Is frozen:</strong>
     </div>
-    <div class="col-10 mb-3 text-left mt-1">
+    <div class="col-10 mb-3 text-start mt-1">
         @Model.IsFrozen
     </div>
 </div>
@@ -95,7 +95,7 @@ else
 </div>
 
 <form Method="post">
-    <div class="form-row">
+    <div class="row">
         <div class="col-12 mb-3">
             @if (!Model.IsFrozen)
             {

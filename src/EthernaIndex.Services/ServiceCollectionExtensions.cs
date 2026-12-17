@@ -30,6 +30,7 @@ using System;
 using System.Linq;
 using System.Net.Http;
 using System.Reflection;
+using System.Threading;
 
 namespace Etherna.EthernaIndex.Services
 {
@@ -90,9 +91,16 @@ namespace Etherna.EthernaIndex.Services
 
                 // Use the named client carrying the client-credentials bearer token, so downloads of
                 // non-offered (paid) content are authenticated and billed to the Etherna owner account.
+                var httpClient = httpClientFactory.CreateClient(gatewayHttpClientName);
+
+                // The swarm client bounds each call by the class of its operation, and refuses an HttpClient whose
+                // timeout is shorter than any bound. The factory builds a new instance at every call, so lifting
+                // the timeout here leaves the other consumers of the named client their own.
+                httpClient.Timeout = Timeout.InfiniteTimeSpan;
+
                 return new SwarmClient(
                     new Uri(options.Value.GatewayUrl),
-                    httpClient: httpClientFactory.CreateClient(gatewayHttpClientName));
+                    httpClient: httpClient);
             });
         }
     }

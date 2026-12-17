@@ -32,6 +32,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 using ValidationError = Etherna.EthernaIndex.Domain.Models.VideoAgg.ValidationError;
+using Video = Etherna.EthernaIndex.Domain.Models.Video;
 using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
 namespace Etherna.EthernaIndex.Persistence.ModelMaps

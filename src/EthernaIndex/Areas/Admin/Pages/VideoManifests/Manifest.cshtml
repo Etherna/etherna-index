@@ -9,52 +9,52 @@
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Description:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.VideoManifest.Description
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Creation:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.VideoManifest.CreationDateTime
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>ManifestReference:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             @Model.VideoManifest.ManifestReference
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Validation Time:</strong>
         </div>
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             @Model.VideoManifest.ValidationTime
         </div>
-        <div class="col-1 mb-3 text-left mt-1">
+        <div class="col-1 mb-3 text-start mt-1">
             <strong>IsValid:</strong>
         </div>
-        <div class="col-1 mb-3 text-left mt-1">
+        <div class="col-1 mb-3 text-start mt-1">
             @Model.VideoManifest.IsValid
         </div>
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Errors:</strong>
         </div>
-        <div class="col-10 mb-3 text-left mt-1">
+        <div class="col-10 mb-3 text-start mt-1">
             <ul>
                 @foreach (var errorsDetail in Model.VideoManifest.ErrorsDetails)
                 {
@@ -71,10 +71,10 @@
     </div>
 
     <div class="row">
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             <strong>Video Id:</strong>
         </div>
-        <div class="col-2 mb-3 text-left mt-1">
+        <div class="col-2 mb-3 text-start mt-1">
             @Model.VideoManifest.VideoInfo?.VideoId
         </div>
     </div>
@@ -87,8 +87,8 @@
             </div>
         </div>
 
-        <div class="form-row">
-            <div class="col-12 text-center  mb-3">
+        <div class="row">
+            <div class="col-12 text-center mb-3">
                 <input type="submit"
                        asp-page-handler="ForceNewValidation"
                        asp-route-manifestReference="@Model.VideoManifest.ManifestReference"

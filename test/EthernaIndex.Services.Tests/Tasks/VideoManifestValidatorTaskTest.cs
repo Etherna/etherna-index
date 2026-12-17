@@ -26,6 +26,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
+using Video = Etherna.EthernaIndex.Domain.Models.Video;
 using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
 namespace Etherna.EthernaIndex.Services.Tasks
@@ -80,13 +81,14 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 new(1,
                     DateTimeOffset.Now,
                     "Description",
-                    TimeSpan.FromSeconds(600), 
+                    TimeSpan.FromSeconds(600),
+                    false,
                     "Title",
                     EthAddress.Zero,
                     null,
                     [
-                        new VideoManifestVideoSource("1080.mp4", VideoType.Mp4, "1080p", 32, [], SwarmReference.PlainZero),
-                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], SwarmReference.PlainZero)
+                        new VideoManifestVideoSource("1080.mp4", VideoType.Mp4, "1080p", 32, [], [], [], SwarmReference.PlainZero),
+                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
                     new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
                     []),
@@ -103,12 +105,13 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 new(1,
                     DateTimeOffset.Now,
                     "Description2",
-                    TimeSpan.FromSeconds(600), 
+                    TimeSpan.FromSeconds(600),
+                    false,
                     "Title2",
                     EthAddress.Zero,
                     null,
                     [
-                        new VideoManifestVideoSource("1080.mp4", VideoType.Mp4, "1080p", 98, [], SwarmReference.PlainZero)
+                        new VideoManifestVideoSource("1080.mp4", VideoType.Mp4, "1080p", 98, [], [], [], SwarmReference.PlainZero)
                     ],
                     new VideoManifestImage(1, "", []),
                     []),
@@ -171,11 +174,12 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     DateTimeOffset.Now,
                     "Description",
                     TimeSpan.FromSeconds(600),
+                    false,
                     "Title",
                     EthAddress.Zero,
                     null,
                     [
-                        new VideoManifestVideoSource("720p.mp4", VideoType.Mp4, "720p", 32, [], SwarmReference.PlainZero)
+                        new VideoManifestVideoSource("720p.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
                     new VideoManifestImage(1, "", []),
                     []),
@@ -231,12 +235,13 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     1,
                     DateTimeOffset.Now,
                     "Description",
-                    TimeSpan.FromSeconds(600), 
+                    TimeSpan.FromSeconds(600),
+                    false,
                     "Title",
                     EthAddress.Zero,
                     null,
                     [
-                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], SwarmReference.PlainZero)
+                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
                     new VideoManifestImage(1, "", []),
                     []),
@@ -271,11 +276,12 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     DateTimeOffset.Now,
                     "Description",
                     TimeSpan.FromSeconds(600),
+                    false,
                     "Title",
                     EthAddress.Zero,
                     null,
                     [
-                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], SwarmReference.PlainZero)
+                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
                     new VideoManifestImage(1, "", []),
                     []),

@@ -81,7 +81,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Services
             var checker = BuildChecker(handler);
 
             // Action.
-            var statuses = (await checker.CheckAllAsync()).ToArray();
+            var statuses = (await checker.CheckAllAsync(TestContext.Current.CancellationToken)).ToArray();
 
             // Assert.
             var sso = statuses.Single(s => s.Name == "Etherna SSO");
@@ -113,7 +113,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Services
             var checker = BuildChecker(handler);
 
             // Action.
-            var gateway = (await checker.CheckAllAsync()).Single(s => s.Name == "Etherna Gateway");
+            var gateway = (await checker.CheckAllAsync(TestContext.Current.CancellationToken)).Single(s => s.Name == "Etherna Gateway");
 
             // Assert.
             Assert.False(gateway.Reachability.Succeeded);
@@ -138,7 +138,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Services
             var checker = BuildChecker(handler);
 
             // Action.
-            var gateway = (await checker.CheckAllAsync()).Single(s => s.Name == "Etherna Gateway");
+            var gateway = (await checker.CheckAllAsync(TestContext.Current.CancellationToken)).Single(s => s.Name == "Etherna Gateway");
 
             // Assert.
             Assert.True(gateway.Reachability.Succeeded);
@@ -160,7 +160,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Services
             var checker = BuildChecker(handler, withClientCredentials: false);
 
             // Action.
-            var sso = (await checker.CheckAllAsync()).Single(s => s.Name == "Etherna SSO");
+            var sso = (await checker.CheckAllAsync(TestContext.Current.CancellationToken)).Single(s => s.Name == "Etherna SSO");
 
             // Assert.
             Assert.True(sso.Reachability.Succeeded);
@@ -181,7 +181,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Services
             var checker = BuildChecker(handler, gatewayUrl: "");
 
             // Action.
-            var gateway = (await checker.CheckAllAsync()).Single(s => s.Name == "Etherna Gateway");
+            var gateway = (await checker.CheckAllAsync(TestContext.Current.CancellationToken)).Single(s => s.Name == "Etherna Gateway");
 
             // Assert.
             Assert.Equal("(not configured)", gateway.Address);
