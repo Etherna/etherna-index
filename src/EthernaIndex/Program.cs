@@ -367,8 +367,7 @@ namespace Etherna.EthernaIndex
                     config["SsoServer:Clients:Services:ClientId"] ?? throw new ServiceConfigurationException(),
                     config["SsoServer:Clients:Services:Secret"] ?? throw new ServiceConfigurationException(),
                     [EthernaScopes.UserApiGateway],
-                    CommonConsts.GatewayHttpClientName,
-                    httpClient => httpClient.Timeout = TimeSpan.FromMinutes(10)); //match SwarmClient's default timeout
+                    CommonConsts.GatewayHttpClientName);
 
             // Configure Hangfire server.
             if (!env.IsStaging()) //don't start server in staging

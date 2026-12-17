@@ -42,10 +42,11 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
                     DateTimeOffset.UtcNow,
                     "Test description",
                     TimeSpan.FromMinutes(10),
+                    false,
                     "Mocked sample video",
                     EthAddress.Zero,
                     """{"test":"sample"}""",
-                    [new VideoManifestVideoSource("sources/playlist.m3u8", VideoType.Hls, null, 100000000, [], SwarmReference.PlainZero)],
+                    [new VideoManifestVideoSource("sources/playlist.m3u8", VideoType.Hls, null, 100000000, [], [], [], SwarmReference.PlainZero)],
                     new VideoManifestImage(1.77f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", [new VideoManifestImageSource("myThumb.jpg", ImageType.Jpeg, 480, SwarmReference.PlainZero)]),
                     []
                 ),
@@ -61,26 +62,22 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
 using Etherna.Sdk.Tools.UniversalFiles;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.Sdk.Tools.Video.Services;
-using Etherna.SwarmSdk;
 using Etherna.SwarmSdk.Models;
-using Etherna.SwarmSdk.Stores;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Services.Infrastructure
 {
     public class SwarmService(
-        ISwarmClient beeClient,
         IUFileProvider uFileProvider,
         IVideoManifestService videoManifestService)
         : ISwarmService
     {
         // Methods.
-        // Read the file contents whole from the gateway's bzz endpoint, through the file provider, and resolve
-        // the entry references chunk by chunk through the chunk store, with one mantaray walk per manifest.
+        // Read the manifest files whole from the gateway's bzz endpoint, through the file provider. The entries are
+        // reached at their path in the manifest, without resolving their references.
         public Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(SwarmReference manifestReference) =>
             videoManifestService.GetPublishedVideoManifestAsync(
                 manifestReference,
-                new SwarmClientChunkStore(beeClient),
                 uFileProvider);
     }
 }

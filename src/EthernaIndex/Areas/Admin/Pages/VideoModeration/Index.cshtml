@@ -30,7 +30,7 @@
         width: 10%;
     }
 
-    .last-report {
+    .video-creation-date {
         width: 20%;
     }
 
@@ -48,18 +48,18 @@
 <form method="get"
       asp-route-p="@Model.CurrentPage">
 
-    <div class="form-row">
+    <div class="row">
         <div class="col-4 mb-3">
             <input id="VideoId" name="VideoId" type="text" placeholder="video id" class="form-control" />
         </div>
     </div>
 
-    <div class="form-row">
+    <div class="row">
         <div class="col-12 mb-3">
             <input type="submit" class="btn btn-primary" value="Find" />
         </div>
     </div>
-    <div class="form-row">
+    <div class="row">
         <div class="col-4 mb-3">
             <span>@Model.ErrorMessage</span>
         </div>
@@ -75,7 +75,7 @@
                         <th></th>
                         <th class="video-id">Video Id</th>
                         <th class="total-reports">Total Reports</th>
-                        <th class="video-creation-date">Last Report Received</th>
+                        <th class="video-creation-date">Video Creation</th>
                         <th class="title">Title</th>
                     </tr>
                 </thead>

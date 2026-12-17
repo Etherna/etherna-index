@@ -6,7 +6,7 @@
 }
 
 @functions {
-    static string BadgeClass(ExternalServiceProbe probe) => probe.Succeeded ? "badge-success" : "badge-danger";
+    static string BadgeClass(ExternalServiceProbe probe) => probe.Succeeded ? "text-bg-success" : "text-bg-danger";
     static string BadgeText(ExternalServiceProbe probe) => probe.Succeeded ? "OK" : "FAILED";
 }
 
@@ -18,11 +18,11 @@
 
 <div class="row">
     <div class="col-12 mb-3">
-        <span class="mr-3">Checked at @Model.CheckedAt.ToString("u", System.Globalization.CultureInfo.InvariantCulture)</span>
-        <span class="mr-2">Refresh:</span>
+        <span class="me-3">Checked at @Model.CheckedAt.ToString("u", System.Globalization.CultureInfo.InvariantCulture)</span>
+        <span class="me-2">Refresh:</span>
         @foreach (var seconds in Etherna.EthernaIndex.Areas.Admin.Pages.Services.IndexModel.SelectableRefreshSeconds)
         {
-            <a class="btn btn-sm @(seconds == Model.RefreshSeconds ? "btn-primary" : "btn-outline-primary") mr-1"
+            <a class="btn btn-sm @(seconds == Model.RefreshSeconds ? "btn-primary" : "btn-outline-primary") me-1"
                asp-route-refresh="@seconds">@(seconds == 0 ? "off" : seconds + "s")</a>
         }
     </div>
@@ -50,12 +50,12 @@
                             {
                                 <td>
                                     <span class="badge @BadgeClass(probe)">@BadgeText(probe)</span>
-                                    <div><small class="text-muted">@probe.Description</small></div>
+                                    <div><small class="text-body-secondary">@probe.Description</small></div>
                                     @if (probe.Succeeded)
                                     {
                                         <div>
                                             <small>@probe.Detail</small>
-                                            <small class="text-muted">(@probe.Duration.TotalMilliseconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) ms)</small>
+                                            <small class="text-body-secondary">(@probe.Duration.TotalMilliseconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) ms)</small>
                                         </div>
                                     }
                                     else

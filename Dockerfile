@@ -1,9 +1,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+RUN curl -SLO https://deb.nodesource.com/nsolid_setup_deb.sh
+RUN chmod 500 nsolid_setup_deb.sh
+RUN ./nsolid_setup_deb.sh 26
+RUN apt-get install nodejs -y
 WORKDIR /src
 COPY . .
 RUN dotnet restore "EthernaIndex.sln"
 RUN dotnet build "EthernaIndex.sln" -c Release -o /app/build
-RUN dotnet test "EthernaIndex.sln" -c Release
+RUN dotnet test --solution "EthernaIndex.sln" -c Release
 
 FROM build AS publish
 RUN dotnet publish "EthernaIndex.sln" -c Release -o /app/publish
