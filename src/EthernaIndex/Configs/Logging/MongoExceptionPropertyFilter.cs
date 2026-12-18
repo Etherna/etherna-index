@@ -12,7 +12,6 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
-using Etherna.MongoDB.Driver;
 using Serilog.Exceptions.Filters;
 using System;
 using System.Collections.Generic;
@@ -27,6 +26,9 @@ namespace Etherna.EthernaIndex.Configs.Logging
     /// Destructured by reflection, those graphs expand into hundreds of nested fields that clash with the mapping
     /// of the Elasticsearch log stream, and an event carrying one never reaches the stream.
     /// The properties inherited from <see cref="Exception"/> (message, inner exception, data) are not filtered.
+    /// The process loads two copies of the driver, the Etherna fork Scrinium uses and the official one Hangfire.Mongo
+    /// uses, each with its own <c>MongoException</c>: the filter knows both, by name, without referencing the official
+    /// driver the project doesn't depend on directly.
     /// </summary>
     internal sealed class MongoExceptionPropertyFilter : IExceptionPropertyFilter
     {
@@ -35,13 +37,17 @@ namespace Etherna.EthernaIndex.Configs.Logging
         {
             ArgumentNullException.ThrowIfNull(exception);
 
-            if (exception is not MongoException)
+            //the root exception type of the driver among the bases, whichever copy of the driver declares it
+            var driverExceptionType = exception.GetType();
+            while (driverExceptionType is not null and not { Name: "MongoException", Namespace: "MongoDB.Driver" or "Etherna.MongoDB.Driver" })
+                driverExceptionType = driverExceptionType.BaseType;
+            if (driverExceptionType is null)
                 return false;
 
             //the value is already destructured (a dictionary or a list): decide on the declared property type
             var property = exception.GetType().GetProperties().FirstOrDefault(p => p.Name == propertyName);
             return property is not null
-                && typeof(MongoException).IsAssignableFrom(property.DeclaringType)
+                && driverExceptionType.IsAssignableFrom(property.DeclaringType)
                 && !IsScalar(property.PropertyType);
         }
 

@@ -28,6 +28,8 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using Xunit;
+using OfficialBson = MongoDB.Bson;
+using OfficialDriver = MongoDB.Driver;
 
 namespace Etherna.EthernaIndex.Extensions
 {
@@ -102,6 +104,44 @@ namespace Etherna.EthernaIndex.Extensions
 
             // Assert.
             Assert.DoesNotContain(graphProperty, details.Keys);
+        }
+
+        [Fact]
+        public void WithIndexExceptionDetails_WithOfficialDriverCommandException_KeepsScalarsAndDropsDocuments()
+        {
+            // Arrange.
+            //Hangfire.Mongo throws the official driver's exceptions, not the Etherna fork's Scrinium throws:
+            //the job queue watcher failing on a standalone mongod, as logged by Hangfire
+            var command = new OfficialBson.BsonDocument
+            {
+                { "aggregate", "hangfire.jobGraph" },
+                { "pipeline", new OfficialBson.BsonArray { new OfficialBson.BsonDocument("$changeStream", new OfficialBson.BsonDocument()) } }
+            };
+            var result = new OfficialBson.BsonDocument
+            {
+                { "ok", 0 },
+                { "errmsg", "The $changeStream stage is only supported on replica sets or mongos" },
+                { "code", 40573 },
+                { "codeName", "Location40573" }
+            };
+            var exception = new OfficialDriver.MongoCommandException(
+                new OfficialDriver.Core.Connections.ConnectionId(
+                    new OfficialDriver.Core.Servers.ServerId(new OfficialDriver.Core.Clusters.ClusterId(), new DnsEndPoint("localhost", 27017))),
+                "Command aggregate failed: The $changeStream stage is only supported on replica sets or mongos.",
+                command,
+                result);
+
+            // Action.
+            var details = EnrichExceptionDetails(exception);
+
+            // Assert.
+            Assert.Equal(40573, ScalarOf(details, "Code"));
+            Assert.Equal("Location40573", ScalarOf(details, "CodeName"));
+            Assert.Equal("The $changeStream stage is only supported on replica sets or mongos", ScalarOf(details, "ErrorMessage"));
+            Assert.Equal(exception.Message, ScalarOf(details, "Message"));
+            Assert.DoesNotContain("Command", details.Keys);
+            Assert.DoesNotContain("Result", details.Keys);
+            Assert.DoesNotContain("ConnectionId", details.Keys);
         }
 
         [Fact]
