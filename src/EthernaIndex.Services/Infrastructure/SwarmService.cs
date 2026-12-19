@@ -17,6 +17,7 @@ using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Services.Infrastructure
@@ -27,7 +28,9 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
         private readonly Dictionary<SwarmReference, object> SwarmObjectMockups = new(); //reference->object
         
         // Methods.
-        public Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(SwarmReference manifestReference) =>
+        public Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(
+            SwarmReference manifestReference,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult((PublishedVideoManifest)SwarmObjectMockups[manifestReference]);
 
         public void SetupReferenceMockup(SwarmReference reference, object returnedObject) =>
@@ -37,7 +40,7 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
         {
             var manifest = new PublishedVideoManifest(
                 manifestReference,
-                new VideoManifest(
+                VideoManifest.BuildManifestV3(
                     1.77f,
                     DateTimeOffset.UtcNow,
                     "Test description",
@@ -46,7 +49,7 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
                     "Mocked sample video",
                     EthAddress.Zero,
                     """{"test":"sample"}""",
-                    [new VideoManifestVideoSource("sources/playlist.m3u8", VideoType.Hls, null, 100000000, [], [], [], SwarmReference.PlainZero)],
+                    [new VideoManifestVideoSource("sources/playlist.m3u8", VideoType.Hls, null, 100000000, [new VideoManifestVideoSourceVariant("720p/playlist.m3u8", "720p", null, 100000000)], [], [], SwarmReference.PlainZero)],
                     new VideoManifestImage(1.77f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", [new VideoManifestImageSource("myThumb.jpg", ImageType.Jpeg, 480, SwarmReference.PlainZero)]),
                     []
                 ),
@@ -63,6 +66,7 @@ using Etherna.Sdk.Tools.UniversalFiles;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.Sdk.Tools.Video.Services;
 using Etherna.SwarmSdk.Models;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Services.Infrastructure
@@ -75,10 +79,13 @@ namespace Etherna.EthernaIndex.Services.Infrastructure
         // Methods.
         // Read the manifest files whole from the gateway's bzz endpoint, through the file provider. The entries are
         // reached at their path in the manifest, without resolving their references.
-        public Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(SwarmReference manifestReference) =>
+        public Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(
+            SwarmReference manifestReference,
+            CancellationToken cancellationToken = default) =>
             videoManifestService.GetPublishedVideoManifestAsync(
                 manifestReference,
-                uFileProvider);
+                uFileProvider,
+                cancellationToken);
     }
 }
 #endif

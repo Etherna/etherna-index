@@ -22,6 +22,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ValidationError = Etherna.EthernaIndex.Domain.Models.VideoAgg.ValidationError;
 
@@ -34,7 +35,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
         : IVideoManifestValidatorTask
     {
         // Methods.
-        public async Task RunAsync(string videoId, string manifestReference)
+        public async Task RunAsync(string videoId, string manifestReference, CancellationToken cancellationToken = default)
         {
             logger.VideoManifestValidationStarted(videoId, manifestReference);
 
@@ -47,10 +48,10 @@ namespace Etherna.EthernaIndex.Services.Tasks
 #if DEBUG_MOCKUP_SWARM
             swarmService.SetupNewPublishedVideoManifestMockup(manifestReference);
 #endif
-            var publishedVideoManifest = await swarmService.GetPublishedVideoManifestAsync(manifestReference);
+            var publishedVideoManifest = await swarmService.GetPublishedVideoManifestAsync(manifestReference, cancellationToken);
 
             // Get video with manifest.
-            var video = await indexDbContext.Videos.FindOneAsync(videoId);
+            var video = await indexDbContext.Videos.FindOneAsync(videoId, cancellationToken);
 
             // The list items are id only summaries: preload what the lookup and the validation outcome read.
             await indexDbContext.LoadValuesAsync(
@@ -78,7 +79,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                         $"Manifest schema v{publishedVideoManifest.SchemaVersion} is not supported"));
 
                     video.FailedManifestValidation(videoManifest, validationErrors);
-                    await indexDbContext.SaveChangesAsync().ConfigureAwait(false);
+                    await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
                     logger.VideoManifestValidationFailedWithErrors(videoId, manifestReference, null);
 
@@ -118,7 +119,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     .Select(ve => new ValidationError(ve.ErrorType, ve.ErrorMessage)));
 
                 video.FailedManifestValidation(videoManifest, validationErrors);
-                await indexDbContext.SaveChangesAsync().ConfigureAwait(false);
+                await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
                 logger.VideoManifestValidationCantRetrieveManifest(videoId, manifestReference, null);
 
@@ -140,7 +141,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             }
 
             // Complete task.
-            await indexDbContext.SaveChangesAsync().ConfigureAwait(false);
+            await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Etherna.EthernaIndex.Domain</RootNamespace>
 
     <Authors>Etherna SA</Authors>
@@ -16,7 +16,7 @@
   <ItemGroup>
     <PackageReference Include="Etherna.DomainEvents" Version="1.5.0" />
     <PackageReference Include="Etherna.Scrinium.Core" Version="0.25.9" />
-    <PackageReference Include="Etherna.Sdk.Tools.Video" Version="0.4.0-alpha.330" />
+    <PackageReference Include="Etherna.Sdk.Tools.Video" Version="0.4.0-alpha.347" />
   </ItemGroup>
 
 </Project>

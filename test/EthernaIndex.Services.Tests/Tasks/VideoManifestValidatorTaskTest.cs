@@ -78,7 +78,8 @@ namespace Etherna.EthernaIndex.Services.Tasks
             //first manifest
             var firstManifest = new PublishedVideoManifest(
                 manifestReference,
-                new(1,
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
+                    1,
                     DateTimeOffset.Now,
                     "Description",
                     TimeSpan.FromSeconds(600),
@@ -94,15 +95,16 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     []),
                 []);
             swarmServiceMock
-                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference))
+                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(firstManifest);
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString());
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
 
             //second manifest for same video
             SwarmReference secondManifestReference = "2b678a1d73fd8f28d71e6b03d2e42f44721db94b734c2edcfe6fcd48b76a74f9";
             var secondManifest = new PublishedVideoManifest(
                 manifestReference,
-                new(1,
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
+                    1,
                     DateTimeOffset.Now,
                     "Description2",
                     TimeSpan.FromSeconds(600),
@@ -113,7 +115,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     [
                         new VideoManifestVideoSource("1080.mp4", VideoType.Mp4, "1080p", 98, [], [], [], SwarmReference.PlainZero)
                     ],
-                    new VideoManifestImage(1, "", []),
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
                     []),
                 []);
             var secondVideoManifest = new VideoManifest(secondManifestReference);
@@ -125,7 +127,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             
             var secondSwarmService = new Mock<ISwarmService>();
             secondSwarmService
-                .Setup(x => x.GetPublishedVideoManifestAsync(secondManifestReference))
+                .Setup(x => x.GetPublishedVideoManifestAsync(secondManifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(secondManifest);
             var secondMetadataVideoValidatorTask = new VideoManifestValidatorTask(
                 secondIndexContext.Object,
@@ -133,7 +135,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 secondSwarmService.Object);
 
             // Action.
-            await secondMetadataVideoValidatorTask.RunAsync(videoId, secondManifestReference.ToString());
+            await secondMetadataVideoValidatorTask.RunAsync(videoId, secondManifestReference.ToString(), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.True(secondVideoManifest.IsValid);
@@ -150,11 +152,11 @@ namespace Etherna.EthernaIndex.Services.Tasks
         public async Task FailValidationWithInvalidMetadata()
         {
             // Arrange.
-            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference))
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new PublishedVideoManifest(manifestReference, null, [new ValidationError(ValidationErrorType.Unknown)]));
         
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString());
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
         
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -169,7 +171,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Arrange.
             var publishedVideoManifest = new PublishedVideoManifest(
                 manifestReference,
-                new Sdk.Tools.Video.Models.VideoManifest(
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
                     1,
                     DateTimeOffset.Now,
                     "Description",
@@ -181,16 +183,16 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     [
                         new VideoManifestVideoSource("720p.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
-                    new VideoManifestImage(1, "", []),
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
                     []),
                 [],
                 new Version(1, 2));
             swarmServiceMock
-                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference))
+                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(publishedVideoManifest);
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString());
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -207,12 +209,12 @@ namespace Etherna.EthernaIndex.Services.Tasks
         public async Task FailValidationWithWrongJson()
         {
             // Arrange.
-            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference))
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .Returns(Task.FromResult(new PublishedVideoManifest(
                     manifestReference, null, [new(ValidationErrorType.JsonConvert, "Unable to parse json")])));
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString());
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -231,7 +233,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Arrange.
             var publishedVideoManifest = new PublishedVideoManifest(
                 manifestReference,
-                new Sdk.Tools.Video.Models.VideoManifest(
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
                     1,
                     DateTimeOffset.Now,
                     "Description",
@@ -243,16 +245,16 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     [
                         new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
-                    new VideoManifestImage(1, "", []),
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
                     []),
                 [],
                 new Version(2, 1));
             swarmServiceMock
-                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference))
+                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(publishedVideoManifest);
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString());
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.True(videoManifest.IsValid);
@@ -271,7 +273,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             SwarmReference notOwnedManifestReference = "3c789b1d73fd8f28d71e6b03d2e42f44721db94b734c2edcfe6fcd48b76a74f9";
             var publishedVideoManifest = new PublishedVideoManifest(
                 notOwnedManifestReference,
-                new Sdk.Tools.Video.Models.VideoManifest(
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
                     1,
                     DateTimeOffset.Now,
                     "Description",
@@ -283,17 +285,17 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     [
                         new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
                     ],
-                    new VideoManifestImage(1, "", []),
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
                     []),
                 [],
                 new Version(2, 1));
             swarmServiceMock
-                .Setup(x => x.GetPublishedVideoManifestAsync(notOwnedManifestReference))
+                .Setup(x => x.GetPublishedVideoManifestAsync(notOwnedManifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(publishedVideoManifest);
 
             // Action.
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                videoManifestValidatorTask.RunAsync(videoId, notOwnedManifestReference.ToString()));
+                videoManifestValidatorTask.RunAsync(videoId, notOwnedManifestReference.ToString(), TestContext.Current.CancellationToken));
 
             // Assert.
             Assert.Contains("doesn't own any manifest", exception.Message, StringComparison.Ordinal);

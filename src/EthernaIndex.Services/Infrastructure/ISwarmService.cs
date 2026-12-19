@@ -14,13 +14,16 @@
 
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Services.Infrastructure
 {
     public interface ISwarmService
     {
-        Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(SwarmReference manifestReference);
+        Task<PublishedVideoManifest> GetPublishedVideoManifestAsync(
+            SwarmReference manifestReference,
+            CancellationToken cancellationToken = default);
         
 #if DEBUG_MOCKUP_SWARM
         void SetupReferenceMockup(SwarmReference reference, object returnedObject);

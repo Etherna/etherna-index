@@ -34,6 +34,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Areas.Api
@@ -145,7 +146,7 @@ namespace Etherna.EthernaIndex.Areas.Api
 
                 // Create Validation Manifest Task.
                 backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                    task => task.RunAsync(video.Id, manifestReference.ToString()),
+                    task => task.RunAsync(video.Id, manifestReference.ToString(), CancellationToken.None),
                     new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
 
                 logger.VideoCreated(currentUser.Id, video.Id);
@@ -313,7 +314,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                 foreach (var manifest in video.VideoManifests)
                 {
                     backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                        task => task.RunAsync(video.Id, manifest.ManifestReference.ToString()),
+                        task => task.RunAsync(video.Id, manifest.ManifestReference.ToString(), CancellationToken.None),
                         new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
                 }
 
@@ -332,7 +333,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                 var video = await dbContext.Videos.FindOneAsync(v => v.VideoManifests.Any(vm => vm.Id == videoManifest.Id));
 
                 backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                    task => task.RunAsync(video.Id, reference.ToString()),
+                    task => task.RunAsync(video.Id, reference.ToString(), CancellationToken.None),
                     new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
 
                 logger.ForcedVideoManifestsValidation(await ethernaOidcClient.GetClientIdAsync(), video.Id, [reference]);
@@ -1014,7 +1015,7 @@ namespace Etherna.EthernaIndex.Areas.Api
 
             // Create Validation Manifest Task.
             backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                task => task.RunAsync(video.Id, newReference.ToString()),
+                task => task.RunAsync(video.Id, newReference.ToString(), CancellationToken.None),
                 new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
 
             logger.UpdatedVideo(id, newReference);
