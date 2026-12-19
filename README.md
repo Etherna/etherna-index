@@ -61,7 +61,7 @@ Coding conventions and deeper architecture notes live in [AGENTS.md](AGENTS.md).
 
 Prerequisites:
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - A reachable **MongoDB** replica set (as referenced by the connection strings in
   `appsettings.Development.json`)
 - A reachable **Elasticsearch** cluster (`Elastic:Urls`)

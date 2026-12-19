@@ -211,6 +211,7 @@ namespace Etherna.EthernaIndex
                 options.AddOperationTransformer<RemoveDefaultResponse200OperationTransformer>();
                 options.AddOperationTransformer<IndexOperationTransformer>();
                 
+                options.AddSchemaTransformer<ComponentSchemaTransformer>();
                 options.AddSchemaTransformer(new SwarmModelsSchemaTransformer(true, true, true));
             });
             services.AddRazorPages(options =>
@@ -510,6 +511,7 @@ namespace Etherna.EthernaIndex
                     .DisableAgent()
                     .HideClientButton()
                     .HideDeveloperTools()
+                    .HideOpenInAiLinks()
                     .AddPreferredSecuritySchemes("OAuth")
                     .AddAuthorizationCodeFlow("OAuth", flow =>
                     {

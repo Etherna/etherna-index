@@ -24,6 +24,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
@@ -111,7 +112,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
 
             // Background Validator.
             backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                task => task.RunAsync(video.Id, videoManifest.ManifestReference.ToString()),
+                task => task.RunAsync(video.Id, videoManifest.ManifestReference.ToString(), CancellationToken.None),
                 new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
 
             return RedirectToPage("Index");
