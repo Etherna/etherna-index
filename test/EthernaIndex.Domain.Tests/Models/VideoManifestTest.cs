@@ -43,6 +43,19 @@ namespace Etherna.EthernaIndex.Domain.Models
         }
 
         [Fact]
+        public void FailedValidation_ReplacesErrorsOfPreviousValidation()
+        {
+            // Arrange.
+            manifest.FailedValidation([new(ValidationErrorType.Unknown, "Unknown Error")]);
+
+            // Action.
+            manifest.FailedValidation([new(ValidationErrorType.InvalidVideoSource, "Invalid Source Video")]);
+
+            // Assert.
+            Assert.Equal(ValidationErrorType.InvalidVideoSource, Assert.Single(manifest.ValidationErrors).ErrorType);
+        }
+
+        [Fact]
         public void FailedValidation_SetValidationFields()
         {
             // Action.

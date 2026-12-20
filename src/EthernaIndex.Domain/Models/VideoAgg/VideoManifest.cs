@@ -74,7 +74,7 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
         {
             IsValid = false;
             Metadata = null;
-            _validationErrors.AddRange(validationErrors);
+            _validationErrors = [..validationErrors];
             ValidationTime = DateTime.UtcNow;
         }
 
