@@ -15,7 +15,7 @@
 using Etherna.EthernaIndex.Domain;
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.UserAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
+using Etherna.EthernaIndex.Domain.Models.VideoAgg;
 using Etherna.EthernaIndex.Services.Infrastructure;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
@@ -31,6 +31,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
+using ValidationError = Etherna.Sdk.Tools.Video.Models.ValidationError;
 using Video = Etherna.EthernaIndex.Domain.Models.Video;
 using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
@@ -286,7 +287,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Assert.
             Assert.True(videoManifest.IsValid);
             Assert.NotNull(videoManifest.ValidationTime);
-            Assert.Equal(publishedVideoManifest.Manifest!.Title, (videoManifest.Metadata as VideoManifestMetadataV2)!.Title);
+            Assert.Equal(publishedVideoManifest.Manifest!.Title, videoManifest.Metadata!.Title);
             Assert.Empty(videoManifest.ValidationErrors);
             Assert.Contains(video.VideoManifests,
                 i => i.ManifestReference == manifestReference);
@@ -299,7 +300,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Arrange.
             video.SucceededManifestValidation(
                 videoManifest,
-                new VideoManifestMetadataV2("Title", "Description", 600, [new VideoSourceV2("720.mp4", "720p", 32, "mp4")], null, 1, 1, null, null));
+                new VideoManifestMetadata("Title", "Description", 600, [new VideoSource("720.mp4", "720p", 32, "mp4")], null, 1, 1, null, null));
             swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new TimeoutException());
 

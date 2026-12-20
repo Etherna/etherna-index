@@ -123,7 +123,7 @@ namespace Etherna.EthernaIndex.Domain.Models
 
         public virtual void SucceededManifestValidation(
             VideoManifest manifest,
-            VideoManifestMetadataBase metadata)
+            VideoManifestMetadata metadata)
         {
             ArgumentNullException.ThrowIfNull(manifest);
             ArgumentNullException.ThrowIfNull(metadata);

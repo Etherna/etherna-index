@@ -15,40 +15,38 @@
 using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1
+namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 {
-    public class ThumbnailV1 : ModelBase
+    public class VideoSource : ModelBase
     {
-        // Fields.
-        private Dictionary<string, SwarmReference> _sources = new();
-
         // Constructors.
-        public ThumbnailV1(
-            float aspectRatio,
-            string blurhash,
-            IDictionary<string, SwarmReference> sources)
+        public VideoSource(
+            SwarmUri path,
+            string? quality,
+            long size,
+            string type)
         {
-            ArgumentNullException.ThrowIfNull(sources);
-            
-            AspectRatio = aspectRatio;
-            Blurhash = blurhash;
-            foreach (var s in sources)
-                _sources.Add(s.Key, s.Value);
+            Path = path;
+            Quality = quality;
+            Size = size;
+            Type = type;
         }
+
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        protected ThumbnailV1() { }
+        protected VideoSource() { }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
         // Properties.
-        public virtual float AspectRatio { get; set; }
-        public virtual string Blurhash { get; set; }
-        public virtual IReadOnlyDictionary<string, SwarmReference> Sources
-        {
-            get => _sources;
-            protected set => _sources = new Dictionary<string, SwarmReference>(value ?? new Dictionary<string, SwarmReference>());
-        }
+        //declared by the manifests before v2.0 only
+        public virtual int? Bitrate { get; set; }
+
+        //relative to the root of the manifest, or the reference of the content itself in the manifests before v2.0
+        public virtual SwarmUri Path { get; set; }
+
+        public virtual string? Quality { get; set; }
+        public virtual long Size { get; set; }
+        public virtual string Type { get; set; }
 
         // Methods.
         public override bool Equals(object? obj)
@@ -56,14 +54,17 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1
             if (ReferenceEquals(this, obj)) return true;
             if (obj is null) return false;
             return GetType() == obj.GetType() &&
-                AspectRatio.Equals((obj as ThumbnailV1)?.AspectRatio) &&
-                EqualityComparer<string>.Default.Equals(Blurhash, (obj as ThumbnailV1)!.Blurhash) &&
-                Sources.Count == (obj as ThumbnailV1)?.Sources?.Count && !Sources.Except(((ThumbnailV1)obj).Sources).Any();
+                EqualityComparer<int?>.Default.Equals(Bitrate, (obj as VideoSource)!.Bitrate) &&
+                EqualityComparer<SwarmUri>.Default.Equals(Path, (obj as VideoSource)!.Path) &&
+                EqualityComparer<string>.Default.Equals(Quality, (obj as VideoSource)!.Quality) &&
+                Size.Equals((obj as VideoSource)?.Size) &&
+                EqualityComparer<string>.Default.Equals(Type, (obj as VideoSource)!.Type);
         }
 
         public override int GetHashCode() =>
-            AspectRatio.GetHashCode() ^
-            Blurhash.GetHashCode(StringComparison.Ordinal) ^
-            Sources.GetHashCode();
+            Path.GetHashCode() ^
+            Quality?.GetHashCode(StringComparison.Ordinal) ?? "".GetHashCode(StringComparison.Ordinal) ^
+            Size.GetHashCode() ^
+            Type.GetHashCode(StringComparison.Ordinal);
     }
 }

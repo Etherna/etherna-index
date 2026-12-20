@@ -17,34 +17,34 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
+namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 {
-    public class ThumbnailV2 : ModelBase
+    public class Thumbnail : ModelBase
     {
         // Fields.
-        private List<ImageSourceV2> _sources = new();
+        private List<ImageSource> _sources = [];
 
         // Constructors.
-        public ThumbnailV2(
+        public Thumbnail(
             float aspectRatio,
             string blurhash,
-            IEnumerable<ImageSourceV2> sources)
+            IEnumerable<ImageSource> sources)
         {
             AspectRatio = aspectRatio;
             Blurhash = blurhash;
             _sources.AddRange(sources!);
         }
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        protected ThumbnailV2() { }
+        protected Thumbnail() { }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
         // Properties.
         public virtual float AspectRatio { get; set; }
         public virtual string Blurhash { get; set; }
-        public virtual IEnumerable<ImageSourceV2> Sources
+        public virtual IEnumerable<ImageSource> Sources
         {
             get => _sources;
-            protected set => _sources = new List<ImageSourceV2>(value ?? Array.Empty<ImageSourceV2>());
+            protected set => _sources = [..value ?? []];
         }
 
         // Methods.
@@ -54,9 +54,9 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
             if (ReferenceEquals(this, obj)) return true;
             if (obj is null) return false;
             return GetType() == obj.GetType() &&
-                AspectRatio.Equals((obj as ThumbnailV2)?.AspectRatio) &&
-                EqualityComparer<string>.Default.Equals(Blurhash, (obj as ThumbnailV2)!.Blurhash) &&
-                Sources.Count() == (obj as ThumbnailV2)?.Sources?.Count() && !Sources.Except(((ThumbnailV2)obj).Sources).Any();
+                AspectRatio.Equals((obj as Thumbnail)?.AspectRatio) &&
+                EqualityComparer<string>.Default.Equals(Blurhash, (obj as Thumbnail)!.Blurhash) &&
+                Sources.Count() == (obj as Thumbnail)?.Sources?.Count() && !Sources.Except(((Thumbnail)obj).Sources).Any();
         }
 
         public override int GetHashCode() =>

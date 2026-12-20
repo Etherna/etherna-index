@@ -2,7 +2,7 @@
 @using Etherna.EthernaIndex.Areas.Admin.Pages.VideoModeration
 @model Etherna.EthernaIndex.Areas.Admin.Pages.VideoModeration.VideoModel
 @{
-    ViewData["Title"] = Model.LastValidManifest?.TryGetTitle() ?? "";
+    ViewData["Title"] = Model.LastValidManifest?.Metadata?.Title ?? "";
 }
 
 <div class="row">
@@ -36,7 +36,7 @@
             <strong>Title:</strong>
         </div>
         <div class="col-10 mb-3 text-start mt-1">
-            @Model.LastValidManifest?.TryGetTitle()
+            @Model.LastValidManifest?.Metadata?.Title
         </div>
     </div>
 
@@ -45,7 +45,7 @@
             <strong>Description:</strong>
         </div>
         <div class="col-10 mb-3 text-start mt-1">
-            @Model.LastValidManifest?.TryGetDescription()
+            @Model.LastValidManifest?.Metadata?.Description
         </div>
     </div>
 

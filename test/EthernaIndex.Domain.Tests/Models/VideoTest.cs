@@ -13,7 +13,7 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.EthernaIndex.Domain.Models.UserAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
+using Etherna.EthernaIndex.Domain.Models.VideoAgg;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
 using Moq;
@@ -91,13 +91,14 @@ namespace Etherna.EthernaIndex.Domain.Models
             var videoManifest = new VideoManifest(reference);
 
             if (valid)
-                videoManifest.SucceededValidation(new VideoManifestMetadataV1(
+                videoManifest.SucceededValidation(new VideoManifestMetadata(
                     "FeddTopicTest",
                     "DescTest",
                     1,
-                    [new VideoSourceV1(null, "1080", SwarmReference.PlainZero, 4)],
+                    [new VideoSource(SwarmReference.PlainZero, "1080", 4, "mp4")],
                     null,
-                    null,
+                    0,
+                    0,
                     null,
                     null));
             else

@@ -99,7 +99,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoModeration
                         r.Count,
                         r.VideoId,
                         video?.CreationDateTime,
-                        video?.LastValidManifest?.TryGetTitle());
+                        video?.LastValidManifest?.Metadata?.Title);
                 });
             }
 

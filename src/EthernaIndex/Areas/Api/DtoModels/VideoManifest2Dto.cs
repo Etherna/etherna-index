@@ -13,12 +13,9 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 
 namespace Etherna.EthernaIndex.Areas.Api.DtoModels
@@ -33,65 +30,36 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
 
             Hash = videoManifest.ManifestReference;
 
-            switch (videoManifest.Metadata)
+            var metadata = videoManifest.Metadata;
+            if (metadata is null)
             {
-                case null:
-                    Sources = Array.Empty<VideoSourceDto>();
-                    break;
-
-                case VideoManifestMetadataV1 metadataV1:
-                    CreatedAt = metadataV1.CreatedAt ?? 0;
-                    Description = metadataV1.Description;
-                    Duration = metadataV1.Duration;
-                    PersonalData = metadataV1.PersonalData;
-                    Sources = metadataV1.Sources
-                        .Select(s => new VideoSourceDto(
-                            "mp4",
-                            s.Quality,
-                            s.Reference,
-                            s.Size ?? 0));
-
-                    if (metadataV1.Thumbnail is not null)
-                        Thumbnail = new Image2Dto(
-                            metadataV1.Thumbnail.AspectRatio,
-                            metadataV1.Thumbnail.Blurhash,
-                            metadataV1.Thumbnail.Sources.Select(s => new ImageSourceDto(
-                                null,
-                                s.Value,
-                                int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture))));
-
-                    Title = metadataV1.Title;
-                    UpdatedAt = metadataV1.UpdatedAt;
-                    break;
-
-                case VideoManifestMetadataV2 metadataV2:
-                    AspectRatio = metadataV2.AspectRatio;
-                    CreatedAt = metadataV2.CreatedAt;
-                    Description = metadataV2.Description;
-                    Duration = metadataV2.Duration;
-                    PersonalData = metadataV2.PersonalData;
-                    Sources = metadataV2.Sources
-                        .Select(s => new VideoSourceDto(
-                            s.Type,
-                            s.Quality,
-                            s.Path.ToSwarmAddress(videoManifest.ManifestReference),
-                            s.Size));
-
-                    if (metadataV2.Thumbnail is not null)
-                        Thumbnail = new Image2Dto(
-                            metadataV2.Thumbnail.AspectRatio,
-                            metadataV2.Thumbnail.Blurhash,
-                            metadataV2.Thumbnail.Sources.Select(s => new ImageSourceDto(
-                                s.Type,
-                                s.Path.ToSwarmAddress(videoManifest.ManifestReference),
-                                s.Width)));
-
-                    Title = metadataV2.Title;
-                    UpdatedAt = metadataV2.UpdatedAt;
-                    break;
-
-                default: throw new InvalidOperationException();
+                Sources = [];
+                return;
             }
+
+            AspectRatio = metadata.AspectRatio;
+            CreatedAt = metadata.CreatedAt;
+            Description = metadata.Description;
+            Duration = metadata.Duration;
+            PersonalData = metadata.PersonalData;
+            Sources = metadata.Sources
+                .Select(s => new VideoSourceDto(
+                    s.Type,
+                    s.Quality,
+                    s.Path.ToSwarmAddress(videoManifest.ManifestReference),
+                    s.Size));
+
+            if (metadata.Thumbnail is not null)
+                Thumbnail = new Image2Dto(
+                    metadata.Thumbnail.AspectRatio,
+                    metadata.Thumbnail.Blurhash,
+                    metadata.Thumbnail.Sources.Select(s => new ImageSourceDto(
+                        s.Type,
+                        s.Path.ToSwarmAddress(videoManifest.ManifestReference),
+                        s.Width)));
+
+            Title = metadata.Title;
+            UpdatedAt = metadata.UpdatedAt;
         }
 
         // Properties.

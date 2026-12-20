@@ -42,11 +42,11 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
                 ArgumentNullException.ThrowIfNull(videoManifest);
 
                 CreationDateTime = videoManifest.CreationDateTime;
-                Description = videoManifest.TryGetDescription();
+                Description = videoManifest.Metadata?.Description;
                 ErrorsDetails = videoManifest.ValidationErrors.Select(i => $"[{i.ErrorType}]: {i.ErrorMessage}");
                 IsValid = videoManifest.IsValid;
                 ManifestReference = videoManifest.ManifestReference;
-                Title = videoManifest.TryGetTitle() ?? videoManifest.Id;
+                Title = videoManifest.Metadata?.Title ?? videoManifest.Id;
                 ValidationTime = videoManifest.ValidationTime;
                 VideoInfo = video is null ? null : new VideoInfoDto(video);
             }
