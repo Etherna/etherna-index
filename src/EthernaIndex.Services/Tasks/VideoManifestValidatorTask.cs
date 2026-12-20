@@ -18,10 +18,12 @@ using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.EthernaIndex.Services.Extensions;
 using Etherna.EthernaIndex.Services.Infrastructure;
 using Etherna.Sdk.Tools.Video.Models;
+using Hangfire.Server;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using ValidationError = Etherna.EthernaIndex.Domain.Models.VideoAgg.ValidationError;
@@ -34,9 +36,19 @@ namespace Etherna.EthernaIndex.Services.Tasks
         ISwarmService swarmService)
         : IVideoManifestValidatorTask
     {
+        // Consts.
+        public const int MaxRetryAttempts = 10;
+        private const string RetryCountJobParameter = "RetryCount"; //written by Hangfire's AutomaticRetryAttribute
+
         // Methods.
-        public async Task RunAsync(string videoId, string manifestReference, CancellationToken cancellationToken = default)
+        public async Task RunAsync(
+            string videoId,
+            string manifestReference,
+            PerformContext performContext,
+            CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(performContext);
+
             logger.VideoManifestValidationStarted(videoId, manifestReference);
 
             VideoManifestMetadataBase videoMetadata;
@@ -48,7 +60,25 @@ namespace Etherna.EthernaIndex.Services.Tasks
 #if DEBUG_MOCKUP_SWARM
             swarmService.SetupNewPublishedVideoManifestMockup(manifestReference);
 #endif
-            var publishedVideoManifest = await swarmService.GetPublishedVideoManifestAsync(manifestReference, cancellationToken);
+            PublishedVideoManifest publishedVideoManifest;
+            Exception? retrievalException = null;
+            try
+            {
+                publishedVideoManifest = await swarmService.GetPublishedVideoManifestAsync(manifestReference, cancellationToken);
+            }
+            catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                //the content could still be propagating, or the gateway be down: the automatic retry schedules the next attempt
+                if (performContext.GetJobParameter<int>(RetryCountJobParameter) < MaxRetryAttempts)
+                    throw;
+
+                // Give up: without an outcome the manifest would stay pending forever.
+                publishedVideoManifest = new PublishedVideoManifest(
+                    manifestReference,
+                    null,
+                    [new(ValidationErrorType.UnreachableContent, "Manifest content can't be retrieved from Swarm")]);
+                retrievalException = e;
+            }
 
             // Get video with manifest.
             var video = await indexDbContext.Videos.FindOneAsync(videoId, cancellationToken);
@@ -65,6 +95,11 @@ namespace Etherna.EthernaIndex.Services.Tasks
              * not owned by this video. */
             var videoManifest = video.VideoManifests.FirstOrDefault(m => m.ManifestReference == manifestReference) ??
                 throw new InvalidOperationException($"Video {videoId} doesn't own any manifest with reference {manifestReference}");
+
+            // A manifest already validated keeps its outcome: an unreachable content, or a gateway down, says nothing
+            // against it, while a failure would erase its metadata and take the video down.
+            if (retrievalException is not null && videoManifest.IsValid is not null)
+                ExceptionDispatchInfo.Throw(retrievalException);
 
             if (publishedVideoManifest.Manifest is not null)
             {
@@ -121,7 +156,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 video.FailedManifestValidation(videoManifest, validationErrors);
                 await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-                logger.VideoManifestValidationCantRetrieveManifest(videoId, manifestReference, null);
+                logger.VideoManifestValidationCantRetrieveManifest(videoId, manifestReference, retrievalException);
 
                 return;
             }

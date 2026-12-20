@@ -12,6 +12,8 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
+using Hangfire;
+using Hangfire.Server;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -19,6 +21,12 @@ namespace Etherna.EthernaIndex.Services.Tasks
 {
     public interface IVideoManifestValidatorTask
     {
-        Task RunAsync(string videoId, string manifestReference, CancellationToken cancellationToken = default);
+        //hangfire gives the job its own context, whatever the caller enqueues in its place
+        [AutomaticRetry(Attempts = VideoManifestValidatorTask.MaxRetryAttempts)]
+        Task RunAsync(
+            string videoId,
+            string manifestReference,
+            PerformContext performContext,
+            CancellationToken cancellationToken = default);
     }
 }

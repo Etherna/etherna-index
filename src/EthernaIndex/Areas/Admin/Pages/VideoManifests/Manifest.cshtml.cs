@@ -112,7 +112,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
 
             // Background Validator.
             backgroundJobClient.Create<IVideoManifestValidatorTask>(
-                task => task.RunAsync(video.Id, videoManifest.ManifestReference.ToString(), CancellationToken.None),
+                task => task.RunAsync(video.Id, videoManifest.ManifestReference.ToString(), null!, CancellationToken.None),
                 new EnqueuedState(Queues.METADATA_VIDEO_VALIDATOR));
 
             return RedirectToPage("Index");

@@ -19,9 +19,14 @@ using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.EthernaIndex.Services.Infrastructure;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.Server;
+using Hangfire.Storage;
 using Microsoft.Extensions.Logging;
 using Moq;
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -97,7 +102,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             swarmServiceMock
                 .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(firstManifest);
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
 
             //second manifest for same video
             SwarmReference secondManifestReference = "2b678a1d73fd8f28d71e6b03d2e42f44721db94b734c2edcfe6fcd48b76a74f9";
@@ -135,7 +140,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 secondSwarmService.Object);
 
             // Action.
-            await secondMetadataVideoValidatorTask.RunAsync(videoId, secondManifestReference.ToString(), TestContext.Current.CancellationToken);
+            await secondMetadataVideoValidatorTask.RunAsync(videoId, secondManifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.True(secondVideoManifest.IsValid);
@@ -156,7 +161,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 .ReturnsAsync(new PublishedVideoManifest(manifestReference, null, [new ValidationError(ValidationErrorType.Unknown)]));
         
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
         
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -192,7 +197,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 .ReturnsAsync(publishedVideoManifest);
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -214,7 +219,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     manifestReference, null, [new(ValidationErrorType.JsonConvert, "Unable to parse json")])));
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.False(videoManifest.IsValid);
@@ -225,6 +230,28 @@ namespace Etherna.EthernaIndex.Services.Tasks
             Assert.Contains(video.VideoManifests,
                 i => i.ManifestReference == manifestReference);
             Assert.Null(video.LastValidManifest);
+        }
+
+        [Fact]
+        public async Task FailValidationWithUnreachableContentAtLastAttempt()
+        {
+            // Arrange.
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TimeoutException());
+
+            // Action.
+            await videoManifestValidatorTask.RunAsync(
+                videoId,
+                manifestReference.ToString(),
+                BuildPerformContext(VideoManifestValidatorTask.MaxRetryAttempts),
+                TestContext.Current.CancellationToken);
+
+            // Assert.
+            Assert.False(videoManifest.IsValid);
+            Assert.NotNull(videoManifest.ValidationTime);
+            Assert.Equal(ValidationErrorType.UnreachableContent, Assert.Single(videoManifest.ValidationErrors).ErrorType);
+            Assert.Null(video.LastValidManifest);
+            indexContext.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -254,7 +281,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 .ReturnsAsync(publishedVideoManifest);
 
             // Action.
-            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), TestContext.Current.CancellationToken);
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
 
             // Assert.
             Assert.True(videoManifest.IsValid);
@@ -264,6 +291,69 @@ namespace Etherna.EthernaIndex.Services.Tasks
             Assert.Contains(video.VideoManifests,
                 i => i.ManifestReference == manifestReference);
             Assert.Equal(manifestReference, video.LastValidManifest!.ManifestReference);
+        }
+
+        [Fact]
+        public async Task KeepOutcomeOfValidatedManifestWithUnreachableContentAtLastAttempt()
+        {
+            // Arrange.
+            video.SucceededManifestValidation(
+                videoManifest,
+                new VideoManifestMetadataV2("Title", "Description", 600, [new VideoSourceV2("720.mp4", "720p", 32, "mp4")], null, 1, 1, null, null));
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TimeoutException());
+
+            // Action.
+            await Assert.ThrowsAsync<TimeoutException>(() => videoManifestValidatorTask.RunAsync(
+                videoId,
+                manifestReference.ToString(),
+                BuildPerformContext(VideoManifestValidatorTask.MaxRetryAttempts),
+                TestContext.Current.CancellationToken));
+
+            // Assert.
+            Assert.True(videoManifest.IsValid);
+            Assert.NotNull(videoManifest.Metadata);
+            Assert.Equal(videoManifest, video.LastValidManifest);
+        }
+
+        [Fact]
+        public async Task LeaveManifestPendingWhenCanceledAtLastAttempt()
+        {
+            // Arrange.
+            using var cancellationTokenSource = new CancellationTokenSource();
+            await cancellationTokenSource.CancelAsync();
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, cancellationTokenSource.Token))
+                .ThrowsAsync(new OperationCanceledException(cancellationTokenSource.Token));
+
+            // Action.
+            await Assert.ThrowsAsync<OperationCanceledException>(() => videoManifestValidatorTask.RunAsync(
+                videoId,
+                manifestReference.ToString(),
+                BuildPerformContext(VideoManifestValidatorTask.MaxRetryAttempts),
+                cancellationTokenSource.Token));
+
+            // Assert.
+            Assert.Null(videoManifest.IsValid);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(VideoManifestValidatorTask.MaxRetryAttempts - 1)]
+        public async Task LeaveManifestPendingWithUnreachableContentBeforeLastAttempt(int retryCount)
+        {
+            // Arrange.
+            swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TimeoutException());
+
+            // Action.
+            await Assert.ThrowsAsync<TimeoutException>(() => videoManifestValidatorTask.RunAsync(
+                videoId,
+                manifestReference.ToString(),
+                BuildPerformContext(retryCount),
+                TestContext.Current.CancellationToken));
+
+            // Assert.
+            Assert.Null(videoManifest.IsValid);
         }
 
         [Fact]
@@ -295,11 +385,26 @@ namespace Etherna.EthernaIndex.Services.Tasks
 
             // Action.
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                videoManifestValidatorTask.RunAsync(videoId, notOwnedManifestReference.ToString(), TestContext.Current.CancellationToken));
+                videoManifestValidatorTask.RunAsync(videoId, notOwnedManifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken));
 
             // Assert.
             Assert.Contains("doesn't own any manifest", exception.Message, StringComparison.Ordinal);
             Assert.Null(videoManifest.IsValid);
+        }
+
+        // Helpers.
+        private static PerformContext BuildPerformContext(int retryCount)
+        {
+            //as Hangfire stores it: the parameter is missing until the first retry
+            var connectionMock = new Mock<IStorageConnection>();
+            connectionMock.Setup(c => c.GetJobParameter("jobId", "RetryCount"))
+                .Returns(retryCount == 0 ? null! : retryCount.ToString(CultureInfo.InvariantCulture));
+
+            return new PerformContext(
+                new Mock<JobStorage>().Object,
+                connectionMock.Object,
+                new BackgroundJob("jobId", Job.FromExpression(() => Console.WriteLine()), DateTime.UtcNow),
+                new JobCancellationToken(false));
         }
     }
 }
