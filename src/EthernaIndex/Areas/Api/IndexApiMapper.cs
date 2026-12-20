@@ -50,8 +50,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.DeleteOwnedCommentAsync(id))
                 .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             //moderation
             builder.MapDelete("moderation/comments/{id}",
@@ -60,8 +63,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.ModerateCommentAsync(id))
                 .RequireAuthorization(CommonConsts.RequireAdministratorRolePolicy)
                 .Produces(StatusCodes.Status200OK)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapDelete("moderation/videos/{id}",
                     (IIndexApiHandler handler,
@@ -69,8 +75,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.ModerateVideoAsync(id))
                 .RequireAuthorization(CommonConsts.RequireAdministratorRolePolicy)
                 .Produces(StatusCodes.Status200OK)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             //search
             builder.MapGet("search/query",
@@ -81,8 +90,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.SearchVideoAsync_old(query, page, take))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .IsDeprecated("Use \"query2\" instead");
             
             builder.MapGet("search/query2",
@@ -93,8 +101,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.SearchVideoAsync(query, page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<VideoPreviewDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest);
             
             builder.MapPost("search/rebuild",
                     (IIndexApiHandler handler) =>
@@ -108,7 +115,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                     "is a maintenance-window operation. For routine, zero-downtime orphan reconciliation use " +
                     "\"search/reindex\" instead.")
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden);
 
             builder.MapPost("search/reindex",
                     (IIndexApiHandler handler) =>
@@ -121,7 +129,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                     "the whole duration (zero-downtime). It does not apply index structure changes: for " +
                     "mapping/settings migrations or to rebuild a corrupted index use \"search/rebuild\".")
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden);
 
             //system
             builder.MapGet("system/parameters",
@@ -136,9 +145,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.ForceVideoManifestValidationAsync(reference))
                 .RequireAuthorization(CommonConsts.RequireAdministratorRolePolicy)
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapPut("system/validate/video/{id}",
                     (IIndexApiHandler handler,
@@ -146,9 +156,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.ForceVideoManifestValidationAsync(id))
                 .RequireAuthorization(CommonConsts.RequireAdministratorRolePolicy)
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces<string>(StatusCodes.Status404NotFound);
 
             //users
             builder.MapGet("users",
@@ -158,7 +169,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetUsersAsync_old(page, take))
                 .AllowAnonymous()
                 .Produces<IEnumerable<UserDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .IsDeprecated("Use \"list2\" instead");
             
             builder.MapGet("users/list2",
@@ -168,7 +179,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetUsersAsync(page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<UserDto>>()
-                .Produces(StatusCodes.Status400BadRequest);
+                .Produces<string>(StatusCodes.Status400BadRequest);
             
             builder.MapGet("users/{address}",
                     (IIndexApiHandler handler,
@@ -176,8 +187,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.FindUserByEthAddressAsync(address))
                 .AllowAnonymous()
                 .Produces<UserDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("users/{address}/videos",
                     (IIndexApiHandler handler,
@@ -187,8 +198,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideosAsync_old(address, page, take))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"videos3\" instead");
             
             builder.MapGet("users/{address}/videos2",
@@ -199,8 +210,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideosAsync_old2(address, page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<VideoDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"videos3\" instead");
             
             builder.MapGet("users/{address}/videos3",
@@ -211,8 +222,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideosAsync(address, page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<Video2Dto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("users/current",
                     (IIndexApiHandler handler) =>
@@ -226,8 +237,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.FindVideoByIdAsync_old(id))
                 .AllowAnonymous()
                 .Produces<VideoDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"find2\" instead");
             
             builder.MapGet("videos/{id}/find2",
@@ -236,8 +247,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.FindVideoByIdAsync(id))
                 .AllowAnonymous()
                 .Produces<Video2Dto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("videos/{id}/comments",
                     (IIndexApiHandler handler,
@@ -247,8 +258,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoCommentsAsync_old(id, page, take))
                 .AllowAnonymous()
                 .Produces<IEnumerable<CommentDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"{id}/comments3\" instead");
             
             builder.MapGet("videos/{id}/comments2",
@@ -259,8 +270,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoCommentsAsync_old2(id, page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<CommentDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"{id}/comments3\" instead");
             
             builder.MapGet("videos/{id}/comments3",
@@ -271,8 +282,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoCommentsAsync(id, page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<Comment2Dto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("videos/{id}/validations",
                     (IIndexApiHandler handler,
@@ -280,8 +291,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoValidationStatusByIdAsync_old(id))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoManifestStatusDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"{id}/validation2\" instead");
             
             builder.MapGet("videos/{id}/validation",
@@ -290,8 +301,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoValidationStatusByIdAsync_old2(id))
                 .AllowAnonymous()
                 .Produces<VideoStatusDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"{id}/validation2\" instead");
             
             builder.MapGet("videos/{id}/validation2",
@@ -300,8 +311,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoValidationStatusByIdAsync(id))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoManifestStatusDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("videos/latest",
                     (IIndexApiHandler handler,
@@ -310,7 +321,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetLastUploadedVideosAsync_old(page, take))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .IsDeprecated("Use \"latest3\" instead");
             
             builder.MapGet("videos/latest2",
@@ -320,7 +331,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetLastUploadedVideosAsync_old2(page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<VideoDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .IsDeprecated("Use \"latest3\" instead");
             
             builder.MapGet("videos/latest3",
@@ -330,7 +341,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetLastUploadedVideosAsync(page, take))
                 .AllowAnonymous()
                 .Produces<PaginatedEnumerableDto<VideoPreviewDto>>()
-                .Produces(StatusCodes.Status400BadRequest);
+                .Produces<string>(StatusCodes.Status400BadRequest);
             
             builder.MapGet("videos/manifest/{reference}",
                     (IIndexApiHandler handler,
@@ -338,8 +349,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.FindVideoByManifestReferenceAsync_old(reference))
                 .AllowAnonymous()
                 .Produces<VideoDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound)
                 .IsDeprecated("Use \"manifest2\" instead");
             
             builder.MapGet("videos/manifest2/{reference}",
@@ -348,8 +359,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.FindVideoByManifestReferenceAsync(reference))
                 .AllowAnonymous()
                 .Produces<Video2Dto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapGet("videos/manifest/{reference}/validation",
                     (IIndexApiHandler handler,
@@ -357,16 +368,17 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetVideoValidationStatusByReferenceAsync(reference))
                 .AllowAnonymous()
                 .Produces<VideoManifestStatusDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status404NotFound);
             
             builder.MapPost("videos",
                     (IIndexApiHandler handler,
                             [FromBody] VideoCreateInput videoInput) =>
                         handler.CreateVideoAsync(videoInput.ManifestHash, null))
                 .Produces<string>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"videos/create2\" instead");
             
             builder.MapPost("videos/create2",
@@ -374,8 +386,9 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromBody] VideoCreateInput2 videoInput) =>
                         handler.CreateVideoAsync(videoInput.ManifestReference, videoInput.BatchId))
                 .Produces<string>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPost("videos/{id}/comments",
                     (IIndexApiHandler handler,
@@ -383,8 +396,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromBody] string text) =>
                         handler.CreateCommentAsync_old(id, text))
                 .Produces<CommentDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"{id}/comments2\" instead");
             
             builder.MapPost("videos/{id}/comments2",
@@ -393,8 +408,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromBody] string text) =>
                         handler.CreateCommentAsync(id, text))
                 .Produces<Comment2Dto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPost("videos/{id}/manifest/{reference}/reports",
                     (IIndexApiHandler handler,
@@ -403,8 +420,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromQuery] string description) =>
                         handler.ReportVideoAsync(id, reference, description))
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPost("videos/{id}/votes",
                     (IIndexApiHandler handler,
@@ -412,8 +431,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromQuery] VoteValue value) =>
                         handler.VoteVideAsync(id, value))
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPut("videos/bulkValidation",
                     (IIndexApiHandler handler,
@@ -421,7 +442,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetBulkVideoValidationStatusByIdsAsync_old(ids))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoStatusDto>>()
-                .Produces(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status400BadRequest)
                 .IsDeprecated("Use \"bulkValidation2\" instead");
             
             builder.MapPut("videos/bulkValidation2",
@@ -430,7 +451,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetBulkVideoValidationStatusByIdsAsync(ids))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoManifestStatusDto>>()
-                .Produces(StatusCodes.Status400BadRequest);
+                .Produces<string>(StatusCodes.Status400BadRequest);
             
             builder.MapPut("videos/manifest/bulkValidation",
                     (IIndexApiHandler handler,
@@ -438,7 +459,7 @@ namespace Etherna.EthernaIndex.Areas.Api
                         handler.GetBulkVideoValidationStatusByReferencesAsync(references))
                 .AllowAnonymous()
                 .Produces<IEnumerable<VideoManifestStatusDto>>()
-                .Produces(StatusCodes.Status400BadRequest);
+                .Produces<string>(StatusCodes.Status400BadRequest);
             
             builder.MapPut("videos/comments/{commentId}",
                     (IIndexApiHandler handler,
@@ -446,9 +467,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromBody] string text) =>
                         handler.UpdateCommentAsync(commentId, text))
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPut("videos/{id}",
                     (IIndexApiHandler handler,
@@ -456,9 +478,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromQuery(Name = "newHash")] SwarmReference newReference) =>
                         handler.UpdateVideoAsync_old(id, newReference))
                 .Produces<VideoManifestDto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"update2\" instead");
             
             builder.MapPut("videos/{id}/update2",
@@ -467,18 +490,20 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromQuery(Name = "newHash")] SwarmReference newReference) =>
                         handler.UpdateVideoAsync(id, newReference))
                 .Produces<VideoManifest2Dto>()
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapDelete("videos/{id}",
                     (IIndexApiHandler handler,
                             [FromRoute] string id) =>
                         handler.AuthorDeleteVideoAsync(id))
                 .Produces(StatusCodes.Status200OK)
-                .Produces(StatusCodes.Status400BadRequest)
-                .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces<string>(StatusCodes.Status400BadRequest)
+                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces<string>(StatusCodes.Status404NotFound)
+                .Produces<string>(StatusCodes.Status409Conflict);
 
 #pragma warning restore CS0618 // Type or member is obsolete
         }
