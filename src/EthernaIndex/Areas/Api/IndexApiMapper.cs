@@ -228,7 +228,10 @@ namespace Etherna.EthernaIndex.Areas.Api
             builder.MapGet("users/current",
                     (IIndexApiHandler handler) =>
                         handler.GetCurrentUserAsync())
-                .Produces<CurrentUserDto>();
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
+                .Produces<CurrentUserDto>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden);
 
             //videos
             builder.MapGet("videos/{id}",
@@ -375,9 +378,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                     (IIndexApiHandler handler,
                             [FromBody] VideoCreateInput videoInput) =>
                         handler.CreateVideoAsync(videoInput.ManifestHash, null))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<string>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"videos/create2\" instead");
             
@@ -385,9 +390,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                     (IIndexApiHandler handler,
                             [FromBody] VideoCreateInput2 videoInput) =>
                         handler.CreateVideoAsync(videoInput.ManifestReference, videoInput.BatchId))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<string>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
             builder.MapPost("videos/{id}/comments",
@@ -395,9 +402,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string id,
                             [FromBody] string text) =>
                         handler.CreateCommentAsync_old(id, text))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<CommentDto>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"{id}/comments2\" instead");
@@ -407,9 +416,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string id,
                             [FromBody] string text) =>
                         handler.CreateCommentAsync(id, text))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<Comment2Dto>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
@@ -419,9 +430,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] SwarmReference reference,
                             [FromQuery] string description) =>
                         handler.ReportVideoAsync(id, reference, description))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces(StatusCodes.Status200OK)
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
@@ -430,9 +443,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string id,
                             [FromQuery] VoteValue value) =>
                         handler.VoteVideAsync(id, value))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces(StatusCodes.Status200OK)
                 .Produces<string>(StatusCodes.Status400BadRequest)
-                .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
@@ -466,9 +481,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string commentId,
                             [FromBody] string text) =>
                         handler.UpdateCommentAsync(commentId, text))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces(StatusCodes.Status200OK)
                 .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
@@ -477,9 +494,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string id,
                             [FromQuery(Name = "newHash")] SwarmReference newReference) =>
                         handler.UpdateVideoAsync_old(id, newReference))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<VideoManifestDto>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict)
                 .IsDeprecated("Use \"update2\" instead");
@@ -489,9 +508,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                             [FromRoute] string id,
                             [FromQuery(Name = "newHash")] SwarmReference newReference) =>
                         handler.UpdateVideoAsync(id, newReference))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces<VideoManifest2Dto>()
                 .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
             
@@ -499,9 +520,11 @@ namespace Etherna.EthernaIndex.Areas.Api
                     (IIndexApiHandler handler,
                             [FromRoute] string id) =>
                         handler.AuthorDeleteVideoAsync(id))
+                .RequireAuthorization(CommonConsts.UserInteractApiScopePolicy)
                 .Produces(StatusCodes.Status200OK)
                 .Produces<string>(StatusCodes.Status400BadRequest)
                 .Produces<string>(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces<string>(StatusCodes.Status404NotFound)
                 .Produces<string>(StatusCodes.Status409Conflict);
 

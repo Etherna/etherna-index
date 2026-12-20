@@ -25,7 +25,6 @@ using Etherna.DomainEvents;
 using Etherna.EthernaIndex.Areas.Admin.Services;
 using Etherna.EthernaIndex.Areas.Api;
 using Etherna.EthernaIndex.Configs;
-using Etherna.EthernaIndex.Configs.Authorization;
 using Etherna.EthernaIndex.Configs.OpenApi;
 using Etherna.EthernaIndex.Configs.Scrinium;
 using Etherna.EthernaIndex.Domain;
@@ -45,8 +44,6 @@ using Hangfire.Mongo;
 using Hangfire.Mongo.Migration.Strategies;
 using Hangfire.Mongo.Migration.Strategies.Backup;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -313,48 +310,7 @@ namespace Etherna.EthernaIndex
                 });
 
             // Configure authorization.
-            //policy and requirements
-            services.AddAuthorization(options =>
-            {
-                //default policy
-                options.DefaultPolicy = new AuthorizationPolicy(
-                    [
-                        new DenyAnonymousAuthorizationRequirement(),
-                        new DenyBannedAuthorizationRequirement()
-                    ],
-                    Array.Empty<string>());
-
-                //other policies
-                options.AddPolicy(CommonConsts.RequireAdministratorRolePolicy,
-                    policy =>
-                    {
-                        policy.RequireAuthenticatedUser();
-                        policy.AddRequirements(new DenyBannedAuthorizationRequirement());
-                        policy.AddRequirements(new RequireRoleAuthorizationRequirement(
-                            CommonConsts.AdministratorRoleName));
-                    });
-
-                options.AddPolicy(CommonConsts.RequireSuperModeratorRolePolicy,
-                    policy =>
-                    {
-                        policy.RequireAuthenticatedUser();
-                        policy.AddRequirements(new DenyBannedAuthorizationRequirement());
-                        policy.AddRequirements(new RequireRoleAuthorizationRequirement(
-                            CommonConsts.AdministratorRoleName));
-                    });      
-                
-                options.AddPolicy(CommonConsts.UserInteractApiScopePolicy, policy =>
-                {
-                    policy.AuthenticationSchemes = [CommonConsts.UserAuthenticationJwtScheme];
-                    policy.RequireAuthenticatedUser();
-                    policy.RequireClaim("scope", EthernaScopes.UserApiIndex);
-                    policy.AddRequirements(new DenyBannedAuthorizationRequirement());
-                });
-            });
-
-            //requirement handlers
-            services.AddScoped<IAuthorizationHandler, DenyBannedAuthorizationHandler>();
-            services.AddScoped<IAuthorizationHandler, RequireRoleAuthorizationHandler>();
+            services.AddIndexAuthorization();
 
             // Configure token management.
             //client credentials application authenticating the Index to the other Etherna services.
