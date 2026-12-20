@@ -29,7 +29,8 @@ source together with its build and deployment configuration.
 - **Video indexing** — videos published on Swarm are registered by their manifest reference; manifests are
   fetched from the Swarm gateway and validated asynchronously (Hangfire) before becoming searchable.
 - **REST API** — Minimal APIs under `/api/v0.3`, with an interactive Scalar reference at `/scalar/index03`
-  (OAuth2 login against the Etherna SSO).
+  (OAuth2 login against the Etherna SSO). Errors answer their status code with the plain message as a JSON
+  string.
 - **Full-text search** — videos and comments are indexed in Elasticsearch and kept in sync with the domain
   through events; indexes can be rebuilt from MongoDB on demand.
 - **Comments and votes** — authenticated users can comment videos (with edit history) and vote them.
