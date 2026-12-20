@@ -161,6 +161,10 @@ docker build -t etherna-index .
 Provide the runtime configuration (connection strings, SSO clients, Swarm gateway, …) through environment
 variables — see [Configuration](#configuration).
 
+The image declares a `HEALTHCHECK` on `http://localhost:80/livez`, a liveness endpoint that answers the
+`localhost` host only and depends on no other service. Set `ASPNETCORE_URLS=http://+:80`, or override the `test`
+of the check in your deployment when the server listens elsewhere.
+
 ## Project layout
 
 ```

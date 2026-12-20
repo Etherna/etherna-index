@@ -200,6 +200,7 @@ namespace Etherna.EthernaIndex
             });
 
             services.AddCors();
+            services.AddHealthChecks(); //no check registered, see the mapping of /livez
             services.AddOpenApi("index03", options =>
             {
                 options.AddDocumentTransformer(new IndexDocumentTransformer(
@@ -493,6 +494,13 @@ namespace Etherna.EthernaIndex
             app.MapRazorPages();
 
             app.MapIndexApi();
+
+            // Add the liveness of the container, asked by the HEALTHCHECK of the image.
+            // It answers 200 as long as the request pipeline does, and depends on nothing else: with a check on the db,
+            // on Elasticsearch or on the gateway, an outage of theirs would restart every replica.
+            // Only the localhost host reaches it, any other one gets 404. AllowedHosts must admit localhost in every
+            // environment, or the host filtering answers 400 and the container restarts in a loop.
+            app.MapHealthChecks("/livez").RequireHost("localhost");
 
             // Add Hangfire.
             app.UseHangfireDashboard(
