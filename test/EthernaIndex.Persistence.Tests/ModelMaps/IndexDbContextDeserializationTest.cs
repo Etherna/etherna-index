@@ -643,39 +643,66 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                 var tests = new List<DeserializationTestElement<VideoManifest>>();
                 
                 // "d2ee14f7-2223-47e1-8b05-1426995d3233" - v0.3.15
-                // valid manifest, with its metadata as stored from v0.4.0: one model whatever the manifest version
+                // valid manifest v3, with its metadata as stored from v0.4.0: one model whatever the manifest version,
+                // with the variants and the audio renditions of the hls source and the nsfw marker
                 {
                     var sourceDocument =
                         """
                         {
-                            "_id" : ObjectId("6b2812bfb47198666cee0aff"),
+                            "_id" : ObjectId("6b27fbb3627e7a57b88a04f1"),
                             "_s" : "d2ee14f7-2223-47e1-8b05-1426995d3233",
-                            "CreationDateTime" : ISODate("2026-12-20T17:39:11.426+0000"),
+                            "CreationDateTime" : ISODate("2026-12-20T16:00:51.108+0000"),
                             "IsValid" : true,
-                            "ManifestReference" : "b400000000000000000000000000000000000000000000000000000000000000",
+                            "ManifestReference" : "b900000000000000000000000000000000000000000000000000000000000000",
                             "Metadata" : {
                                 "_s" : "424017d7-c0e8-4c82-af53-6f2a59ef8aeb",
                                 "AspectRatio" : 1.7699999809265137,
                                 "CreatedAt" : NumberLong(1700000000),
                                 "Description" : "A description",
                                 "Duration" : NumberLong(60),
+                                "IsNsfw" : true,
                                 "PersonalData" : null,
                                 "Sources" : [
                                     {
                                         "_s" : "1075a495-b3a5-404e-9806-43de7de86a69",
+                                        "AudioRenditions" : [
+                                            {
+                                                "_s" : "efe776b0-66bd-488a-8aee-0367ef8133b5",
+                                                "Path" : "sources/hls/audio/playlist.m3u8",
+                                                "Size" : NumberLong(319000)
+                                            }
+                                        ],
                                         "Bitrate" : null,
                                         "Path" : "sources/hls/master.m3u8",
                                         "Quality" : null,
-                                        "Size" : NumberLong(5000),
-                                        "Type" : "Hls"
+                                        "Size" : NumberLong(13939655),
+                                        "Type" : "Hls",
+                                        "Variants" : [
+                                            {
+                                                "_s" : "d55e6552-ccb6-4642-a158-a6879d87ce38",
+                                                "Codecs" : "av01.0.05M.08,mp4a.40.2",
+                                                "Path" : "sources/hls/720p/playlist.m3u8",
+                                                "Quality" : "720p",
+                                                "Size" : NumberLong(7764814)
+                                            },
+                                            {
+                                                "_s" : "d55e6552-ccb6-4642-a158-a6879d87ce38",
+                                                "Codecs" : null,
+                                                "Path" : "sources/hls/avc1-480p/playlist.m3u8",
+                                                "Quality" : "480p",
+                                                "Size" : NumberLong(5855841)
+                                            }
+                                        ]
                                     },
                                     {
                                         "_s" : "1075a495-b3a5-404e-9806-43de7de86a69",
+                                        "AudioRenditions" : [ ],
                                         "Bitrate" : null,
                                         "Path" : "sources/mp4/720p.mp4",
                                         "Quality" : "720p",
                                         "Size" : NumberLong(1000),
-                                        "Type" : "Mp4"
+                                        "Type" : "Mp4",
+                                        "Variants" : [ ]
                                     }
                                 ],
                                 "Thumbnail" : {
@@ -695,25 +722,35 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                                 "UpdatedAt" : null
                             },
                             "ValidationErrors" : [ ],
-                            "ValidationTime" : ISODate("2026-12-20T17:39:11.843+0000")
+                            "ValidationTime" : ISODate("2026-12-20T16:00:51.386+0000")
                         }
                         """;
 
                     var expectedManifestMock = new Mock<VideoManifest>();
-                    expectedManifestMock.Setup(m => m.Id).Returns("6b2812bfb47198666cee0aff");
-                    expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2026, 12, 20, 17, 39, 11, 426));
+                    expectedManifestMock.Setup(m => m.Id).Returns("6b27fbb3627e7a57b88a04f1");
+                    expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2026, 12, 20, 16, 00, 51, 108));
                     expectedManifestMock.Setup(m => m.IsValid).Returns(true);
-                    expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("b400000000000000000000000000000000000000000000000000000000000000"));
+                    expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("b900000000000000000000000000000000000000000000000000000000000000"));
                     {
                         var metadataMock = new Mock<VideoManifestMetadata>();
                         metadataMock.Setup(m => m.AspectRatio).Returns(1.7699999809265137f);
                         metadataMock.Setup(m => m.CreatedAt).Returns(1700000000);
                         metadataMock.Setup(m => m.Description).Returns("A description");
                         metadataMock.Setup(m => m.Duration).Returns(60);
+                        metadataMock.Setup(m => m.IsNsfw).Returns(true);
                         metadataMock.Setup(m => m.Sources).Returns(
                         [
-                            new VideoSource("sources/hls/master.m3u8", null, 5000, "Hls"),
-                            new VideoSource("sources/mp4/720p.mp4", "720p", 1000, "Mp4")
+                            new VideoSource(
+                                "sources/hls/master.m3u8",
+                                null,
+                                13939655,
+                                "Hls",
+                                [
+                                    new VideoSourceVariant("sources/hls/720p/playlist.m3u8", "720p", "av01.0.05M.08,mp4a.40.2", 7764814),
+                                    new VideoSourceVariant("sources/hls/avc1-480p/playlist.m3u8", "480p", null, 5855841)
+                                ],
+                                [new VideoSourceAudioRendition("sources/hls/audio/playlist.m3u8", 319000)]),
+                            new VideoSource("sources/mp4/720p.mp4", "720p", 1000, "Mp4", [], [])
                         ]);
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8",
                         [
@@ -724,7 +761,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
                     expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
-                    expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2026, 12, 20, 17, 39, 11, 843));
+                    expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2026, 12, 20, 16, 00, 51, 386));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
                 }
@@ -795,7 +832,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.PersonalData).Returns("{\"test\":\"sample\"}");
                         metadataMock.Setup(m => m.Sources).Returns(
                         [
-                            new VideoSource("sources/playlist.m3u8", "720", 100000000, "hls")
+                            new VideoSource("sources/playlist.m3u8", "720", 100000000, "hls", [], [])
                         ]);
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
                         [
@@ -878,7 +915,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.PersonalData).Returns("{\"test\":\"sample\"}");
                         metadataMock.Setup(m => m.Sources).Returns(
                         [
-                            new VideoSource("sources/playlist.m3u8", "720", 100000000, "hls")
+                            new VideoSource("sources/playlist.m3u8", "720", 100000000, "hls", [], [])
                         ]);
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
                         [
@@ -994,7 +1031,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.PersonalData).Returns("{\"test\":\"sample\"}");
                         metadataMock.Setup(m => m.Sources).Returns(
                         [
-                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 100000000, "mp4") { Bitrate = 560000 }
+                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 100000000, "mp4", [], []) { Bitrate = 560000 }
                         ]);
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
                         [
@@ -1065,7 +1102,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.Duration).Returns(420);
                         metadataMock.Setup(m => m.Sources).Returns(
                         [
-                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 0, "mp4")
+                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 0, "mp4", [], [])
                         ]);
                         metadataMock.Setup(m => m.Title).Returns("Mocked sample video");
 
@@ -1145,7 +1182,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.Duration).Returns(420);
                         metadataMock.Setup(m => m.PersonalData).Returns("{\"test\":\"sample\"}");
                         metadataMock.Setup(m => m.Sources).Returns(new[]{
-                            new VideoSource("879448C8FD1B9895AB11708C6239F76352791483CA74A96F97D9F8FB177E9B87", "720", 100000000, "mp4")
+                            new VideoSource("879448C8FD1B9895AB11708C6239F76352791483CA74A96F97D9F8FB177E9B87", "720", 100000000, "mp4", [], [])
                         });
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", new[]
                         {
@@ -1271,7 +1308,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.Description).Returns("Test description");
                         metadataMock.Setup(m => m.Duration).Returns(420);
                         metadataMock.Setup(m => m.Sources).Returns(new[]{
-                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 100000000, "mp4") { Bitrate = 560000 }
+                            new VideoSource("5370D45B2CA38F480B53334163FEF3BEECD4D048B398852B33DD4F568C329956", "720p", 100000000, "mp4", [], []) { Bitrate = 560000 }
                         });
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7699999809265137f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
                         [
@@ -1393,7 +1430,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.Description).Returns("Test description");
                         metadataMock.Setup(m => m.Duration).Returns(420);
                         metadataMock.Setup(m => m.Sources).Returns(new[]{
-                            new VideoSource("5FDAC6FCBBBC3CA5DBEAACFA0CF8F5777DB36793931E177D870C45E0D70CE637", "720p", 100000000, "mp4") { Bitrate = 560000 }
+                            new VideoSource("5FDAC6FCBBBC3CA5DBEAACFA0CF8F5777DB36793931E177D870C45E0D70CE637", "720p", 100000000, "mp4", [], []) { Bitrate = 560000 }
                         });
                         metadataMock.Setup(m => m.Title).Returns("Mocked sample video");
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7777777910232544f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
@@ -1524,7 +1561,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                         metadataMock.Setup(m => m.Description).Returns("Test description");
                         metadataMock.Setup(m => m.Duration).Returns(900);
                         metadataMock.Setup(m => m.Sources).Returns(new[]{
-                            new VideoSource("d88f68aa5b157ce6bda355d8bd54179df264a899c03bf5bdf0d4569f20a6933b", "720p", 62735710, "mp4") { Bitrate = 557647 }
+                            new VideoSource("d88f68aa5b157ce6bda355d8bd54179df264a899c03bf5bdf0d4569f20a6933b", "720p", 62735710, "mp4", [], []) { Bitrate = 557647 }
                         });
                         metadataMock.Setup(m => m.Title).Returns("Etherna WAM presentation");
                         metadataMock.Setup(m => m.Thumbnail).Returns(new Thumbnail(1.7777777910232544f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
@@ -1768,6 +1805,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                 Assert.Equal(testElement.ExpectedModel.Metadata.CreatedAt, result.Metadata.CreatedAt);
                 Assert.Equal(testElement.ExpectedModel.Metadata.Description, result.Metadata.Description);
                 Assert.Equal(testElement.ExpectedModel.Metadata.Duration, result.Metadata.Duration);
+                Assert.Equal(testElement.ExpectedModel.Metadata.IsNsfw, result.Metadata.IsNsfw);
                 Assert.Equal(testElement.ExpectedModel.Metadata.PersonalData, result.Metadata.PersonalData);
                 Assert.Equal(testElement.ExpectedModel.Metadata.Sources, result.Metadata.Sources);
                 Assert.Equal(testElement.ExpectedModel.Metadata.Thumbnail, result.Metadata.Thumbnail);

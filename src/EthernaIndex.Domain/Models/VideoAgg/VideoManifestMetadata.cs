@@ -40,12 +40,14 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
             float aspectRatio,
             long createdAt,
             long? updatedAt,
-            string? personalData)
+            string? personalData,
+            bool isNsfw)
         {
             AspectRatio = aspectRatio;
             CreatedAt = createdAt;
             Description = description!;
             Duration = duration;
+            IsNsfw = isNsfw;
             PersonalData = personalData;
             Sources = sources!;
             Thumbnail = thumbnail;
@@ -63,6 +65,10 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 
         public virtual string Description { get; protected set; }
         public virtual long Duration { get; protected set; }
+
+        //false where the manifest has no marker, as the ones before v3.0
+        public virtual bool IsNsfw { get; protected set; }
+
         public virtual string? PersonalData { get; protected set; }
         public virtual IEnumerable<VideoSource> Sources
         {

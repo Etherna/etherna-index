@@ -41,13 +41,22 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
             CreatedAt = metadata.CreatedAt;
             Description = metadata.Description;
             Duration = metadata.Duration;
+            IsNsfw = metadata.IsNsfw;
             PersonalData = metadata.PersonalData;
             Sources = metadata.Sources
                 .Select(s => new VideoSourceDto(
                     s.Type,
                     s.Quality,
                     s.Path.ToSwarmAddress(videoManifest.ManifestReference),
-                    s.Size));
+                    s.Size,
+                    s.Variants.Select(v => new VideoSourceVariantDto(
+                        v.Path.ToSwarmAddress(videoManifest.ManifestReference),
+                        v.Quality,
+                        v.Codecs,
+                        v.Size)),
+                    s.AudioRenditions.Select(r => new VideoSourceAudioRenditionDto(
+                        r.Path.ToSwarmAddress(videoManifest.ManifestReference),
+                        r.Size))));
 
             if (metadata.Thumbnail is not null)
                 Thumbnail = new Image2Dto(
@@ -68,6 +77,7 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
         public string? Description { get; }
         public long? Duration { get; }
         public SwarmReference Hash { get; }
+        public bool IsNsfw { get; }
         public string? PersonalData { get; }
         public IEnumerable<VideoSourceDto> Sources { get; }
         public Image2Dto? Thumbnail { get; }

@@ -47,7 +47,8 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
                 1.77f,
                 123456,
                 null,
-                null));
+                null,
+                false));
 
             // Action.
             var manifestDto = new VideoManifestDto(videoManifestMock.Object);

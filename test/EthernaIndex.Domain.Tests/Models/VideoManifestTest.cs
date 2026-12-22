@@ -85,12 +85,13 @@ namespace Etherna.EthernaIndex.Domain.Models
                     "TitleTest",
                     "DescTest",
                     12345,
-                    [new VideoSource("myPath", "720", 32, "mp4")],
+                    [new VideoSource("myPath", "720", 32, "mp4", [], [])],
                     null,
                     1,
                     456,
                     null,
-                    null));
+                    null,
+                    false));
 
             // Assert.
             Assert.True(manifest.IsValid);
@@ -106,12 +107,13 @@ namespace Etherna.EthernaIndex.Domain.Models
                 "FeddTopicTest",
                 "DescTest",
                 1,
-                [new VideoSource("path1", "10801", 4, "type1")],
+                [new VideoSource("path1", "10801", 4, "type1", [], [])],
                 new Thumbnail(1.78f, "BlurTst", new[] { new ImageSource(1080, "Test1", "image") }),
                 1.78f,
                 12345,
                 54321,
-                "{}");
+                "{}",
+                false);
 
             // Action.
             manifest.SucceededValidation(metadata);

@@ -69,7 +69,8 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
                 1.77f,
                 123456,
                 null,
-                null));
+                null,
+                false));
             SetupManifestFound();
             SetupVideoFound();
 

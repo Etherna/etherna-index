@@ -13,6 +13,7 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.SwarmSdk.Models;
+using System.Collections.Generic;
 
 namespace Etherna.EthernaIndex.Areas.Api.DtoModels
 {
@@ -20,12 +21,18 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
         string type,
         string? quality,
         SwarmAddress path,
-        long size)
+        long size,
+        IEnumerable<VideoSourceVariantDto> variants,
+        IEnumerable<VideoSourceAudioRenditionDto> audioRenditions)
     {
         // Properties.
         public string Type { get; private set; } = type;
         public string? Quality { get; private set; } = quality;
         public SwarmAddress Path { get; private set; } = path;
         public long Size { get; private set; } = size;
+
+        //of the hls source of a manifest from v3.0, as its master playlist lists them: empty for any other source
+        public IEnumerable<VideoSourceVariantDto> Variants { get; private set; } = variants;
+        public IEnumerable<VideoSourceAudioRenditionDto> AudioRenditions { get; private set; } = audioRenditions;
     }
 }

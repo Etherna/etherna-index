@@ -110,7 +110,8 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                                 0,
                                 0,
                                 null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -167,7 +168,8 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                                 0,
                                 0,
                                 null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -224,7 +226,8 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                                 0,
                                 0,
                                 null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -301,6 +304,12 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                 .AddFallbackSchema( //dev (pre v0.3.0), published for WAM event
                     InitializeSourceOfManifestV1Schema,
                     fixDeserializedModelFunc: FixSourceOfManifestV1Async);
+
+            dbContextEngine.MapRegistry.AddModelMap<VideoSourceAudioRendition>(
+                "efe776b0-66bd-488a-8aee-0367ef8133b5"); //v0.4.0
+
+            dbContextEngine.MapRegistry.AddModelMap<VideoSourceVariant>(
+                "d55e6552-ccb6-4642-a158-a6879d87ce38"); //v0.4.0
         }
 
         /// <summary>

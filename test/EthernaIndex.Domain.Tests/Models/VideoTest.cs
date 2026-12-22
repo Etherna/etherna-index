@@ -95,12 +95,13 @@ namespace Etherna.EthernaIndex.Domain.Models
                     "FeddTopicTest",
                     "DescTest",
                     1,
-                    [new VideoSource(SwarmReference.PlainZero, "1080", 4, "mp4")],
+                    [new VideoSource(SwarmReference.PlainZero, "1080", 4, "mp4", [], [])],
                     null,
                     0,
                     0,
                     null,
-                    null));
+                    null,
+                    false));
             else
                 videoManifest.FailedValidation([new(ValidationErrorType.Unknown, "test")]);
 

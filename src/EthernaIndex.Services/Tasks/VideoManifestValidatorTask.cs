@@ -128,7 +128,17 @@ namespace Etherna.EthernaIndex.Services.Tasks
                             vs.Uri,
                             vs.Metadata.Quality,
                             vs.Metadata.TotalSourceSize,
-                            vs.Metadata.VideoType.ToString())),
+                            vs.Metadata.VideoType.ToString(),
+                            vs.Metadata.Variants.Select(v =>
+                                new VideoSourceVariant(
+                                    v.Uri,
+                                    v.Variant.Quality,
+                                    v.Variant.Codecs,
+                                    v.Variant.TotalSourceSize)),
+                            vs.Metadata.AudioRenditions.Select(r =>
+                                new VideoSourceAudioRendition(
+                                    r.Uri,
+                                    r.AudioRendition.TotalSourceSize)))),
                     publishedVideoManifest.Manifest.Thumbnail is null
                         ? null
                         : new Thumbnail(
@@ -142,7 +152,8 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     publishedVideoManifest.Manifest.AspectRatio,
                     publishedVideoManifest.Manifest.CreatedAt.ToUnixTimeSeconds(),
                     publishedVideoManifest.Manifest.UpdatedAt?.ToUnixTimeSeconds(),
-                    publishedVideoManifest.Manifest.PersonalDataRaw);
+                    publishedVideoManifest.Manifest.PersonalDataRaw,
+                    publishedVideoManifest.Manifest.IsNsfw);
 
                 logger.VideoManifestValidationRetrievedManifest(videoId, manifestReference);
             }

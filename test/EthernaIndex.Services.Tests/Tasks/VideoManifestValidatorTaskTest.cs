@@ -295,12 +295,112 @@ namespace Etherna.EthernaIndex.Services.Tasks
         }
 
         [Fact]
+        public async Task KeepHlsVariantsAndAudioRenditionsOfManifest()
+        {
+            // Arrange.
+            //the hls source of a 3.0 manifest: two variants of the same quality, told apart by their codecs or by
+            //having none, and an audio rendition. An mp4 source has neither
+            var publishedVideoManifest = new PublishedVideoManifest(
+                manifestReference,
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
+                    1,
+                    DateTimeOffset.Now,
+                    "Description",
+                    TimeSpan.FromSeconds(600),
+                    false,
+                    "Title",
+                    EthAddress.Zero,
+                    null,
+                    [
+                        new VideoManifestVideoSource(
+                            "master.m3u8",
+                            VideoType.Hls,
+                            null,
+                            17609656,
+                            [
+                                new VideoManifestVideoSourceVariant("720p/playlist.m3u8", "720p", "av01.0.05M.08,mp4a.40.2", 7764814),
+                                new VideoManifestVideoSourceVariant("480p/playlist.m3u8", "480p", "av01.0.04M.08,mp4a.40.2", 3670001),
+                                new VideoManifestVideoSourceVariant("avc1-480p/playlist.m3u8", "480p", null, 5855841)
+                            ],
+                            [new VideoManifestVideoSourceAudioRendition("audio/playlist.m3u8", 319000)],
+                            [],
+                            SwarmReference.PlainZero),
+                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
+                    ],
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
+                    []),
+                [],
+                new Version(3, 0));
+            swarmServiceMock
+                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(publishedVideoManifest);
+
+            // Action.
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
+
+            // Assert.
+            VideoSource[] expectedSources =
+            [
+                new VideoSource(
+                    "sources/hls/master.m3u8",
+                    null,
+                    17609656,
+                    "Hls",
+                    [
+                        new VideoSourceVariant("sources/hls/720p/playlist.m3u8", "720p", "av01.0.05M.08,mp4a.40.2", 7764814),
+                        new VideoSourceVariant("sources/hls/480p/playlist.m3u8", "480p", "av01.0.04M.08,mp4a.40.2", 3670001),
+                        new VideoSourceVariant("sources/hls/avc1-480p/playlist.m3u8", "480p", null, 5855841)
+                    ],
+                    [new VideoSourceAudioRendition("sources/hls/audio/playlist.m3u8", 319000)]),
+                new VideoSource("sources/mp4/720.mp4", "720p", 32, "Mp4", [], [])
+            ];
+            Assert.True(videoManifest.IsValid);
+            Assert.Equal(expectedSources, videoManifest.Metadata!.Sources);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task KeepNsfwMarkerOfManifest(bool isNsfw)
+        {
+            // Arrange.
+            var publishedVideoManifest = new PublishedVideoManifest(
+                manifestReference,
+                Sdk.Tools.Video.Models.VideoManifest.BuildManifestV3(
+                    1,
+                    DateTimeOffset.Now,
+                    "Description",
+                    TimeSpan.FromSeconds(600),
+                    isNsfw,
+                    "Title",
+                    EthAddress.Zero,
+                    null,
+                    [
+                        new VideoManifestVideoSource("720.mp4", VideoType.Mp4, "720p", 32, [], [], [], SwarmReference.PlainZero)
+                    ],
+                    new VideoManifestImage(1, "", [new VideoManifestImageSource("thumb.jpg", ImageType.Jpeg, 100, SwarmReference.PlainZero)]),
+                    []),
+                [],
+                new Version(3, 0));
+            swarmServiceMock
+                .Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(publishedVideoManifest);
+
+            // Action.
+            await videoManifestValidatorTask.RunAsync(videoId, manifestReference.ToString(), BuildPerformContext(0), TestContext.Current.CancellationToken);
+
+            // Assert.
+            Assert.True(videoManifest.IsValid);
+            Assert.Equal(isNsfw, videoManifest.Metadata!.IsNsfw);
+        }
+
+        [Fact]
         public async Task KeepOutcomeOfValidatedManifestWithUnreachableContentAtLastAttempt()
         {
             // Arrange.
             video.SucceededManifestValidation(
                 videoManifest,
-                new VideoManifestMetadata("Title", "Description", 600, [new VideoSource("720.mp4", "720p", 32, "mp4")], null, 1, 1, null, null));
+                new VideoManifestMetadata("Title", "Description", 600, [new VideoSource("720.mp4", "720p", 32, "mp4", [], [])], null, 1, 1, null, null, false));
             swarmServiceMock.Setup(x => x.GetPublishedVideoManifestAsync(manifestReference, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new TimeoutException());
 
