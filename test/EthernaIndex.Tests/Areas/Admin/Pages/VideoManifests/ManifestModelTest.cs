@@ -15,7 +15,6 @@
 using Etherna.EthernaIndex.Domain;
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.EthernaIndex.Services.Tasks;
 using Etherna.SwarmSdk.Models;
 using Hangfire;
@@ -57,20 +56,21 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
         {
             // Arrange.
             //a thumbnail published in two formats at the same width
-            videoManifestMock.Setup(m => m.Metadata).Returns(new VideoManifestMetadataV2(
+            videoManifestMock.Setup(m => m.Metadata).Returns(new VideoManifestMetadata(
                 "Title",
                 "Description",
                 420,
                 [],
-                new ThumbnailV2(1.77f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+                new Thumbnail(1.77f, "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
                 [
-                    new ImageSourceV2(480, "thumbs/480.jpg", "jpeg"),
-                    new ImageSourceV2(480, "thumbs/480.webp", "webp")
+                    new ImageSource(480, "thumbs/480.jpg", "jpeg"),
+                    new ImageSource(480, "thumbs/480.webp", "webp")
                 ]),
                 1.77f,
                 123456,
                 null,
-                null));
+                null,
+                false));
             SetupManifestFound();
             SetupVideoFound();
 

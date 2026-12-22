@@ -70,7 +70,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
                 VideoManifests = paginatedVideoManifests.Elements.Select(
                     e => new VideoManifestDto(
                         e.ManifestReference,
-                    e.TryGetTitle() ?? ""));
+                    e.Metadata?.Title ?? ""));
             }
 
             return new PageResult();

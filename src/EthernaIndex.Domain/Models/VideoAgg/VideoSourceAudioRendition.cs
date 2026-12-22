@@ -14,52 +14,40 @@
 
 using Etherna.SwarmSdk.Models;
 using System;
-using System.Collections.Generic;
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1
+namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 {
-    public class VideoSourceV1 : ModelBase
+    /// <summary>
+    /// An audio rendition of an hls source, as the master playlist lists it in a manifest from v3.0
+    /// </summary>
+    public class VideoSourceAudioRendition : ModelBase
     {
         // Constructors.
-        public VideoSourceV1(
-            int? bitrate,
-            string quality,
-            SwarmReference reference,
-            long? size)
+        public VideoSourceAudioRendition(
+            SwarmUri path,
+            long size)
         {
-            Bitrate = bitrate;
-            Quality = quality;
-            Reference = reference;
+            Path = path;
             Size = size;
         }
-
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        protected VideoSourceV1() { }
+        protected VideoSourceAudioRendition() { }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
         // Properties.
-        //from v1.0
-        public virtual int? Bitrate { get; set; }
-        public virtual string Quality { get; set; }
-        public virtual SwarmReference Reference { get; set; }
-        public virtual long? Size { get; set; }
+        public virtual SwarmUri Path { get; set; }
+        public virtual long Size { get; set; }
 
         // Methods.
         public override bool Equals(object? obj)
         {
             if (ReferenceEquals(this, obj)) return true;
-            if (obj is null) return false;
-            return GetType() == obj.GetType() &&
-                EqualityComparer<int?>.Default.Equals(Bitrate, (obj as VideoSourceV1)!.Bitrate) &&
-                EqualityComparer<string>.Default.Equals(Quality, (obj as VideoSourceV1)!.Quality) &&
-                EqualityComparer<SwarmReference>.Default.Equals(Reference, (obj as VideoSourceV1)!.Reference) &&
-                Size.Equals((obj as VideoSourceV1)?.Size);
+            if (obj is not VideoSourceAudioRendition other) return false;
+            return GetType() == other.GetType() &&
+                Path.Equals(other.Path) &&
+                Size == other.Size;
         }
 
-        public override int GetHashCode() =>
-            Bitrate.GetHashCode() ^
-            Quality.GetHashCode(StringComparison.Ordinal) ^
-            Reference.GetHashCode() ^
-            Size.GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Path, Size);
     }
 }

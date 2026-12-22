@@ -12,8 +12,6 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
@@ -23,9 +21,9 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
     public class VideoManifest : EntityModelBase<string>
     {
         // Consts.
-        public const int CurrentDescriptionMaxLength = VideoManifestMetadataV2.DescriptionMaxLength;
-        public const int CurrentPersonalDataMaxLength = VideoManifestMetadataV2.PersonalDataMaxLength;
-        public const int CurrentTitleMaxLength = VideoManifestMetadataV2.TitleMaxLength;
+        public const int CurrentDescriptionMaxLength = VideoManifestMetadata.DescriptionMaxLength;
+        public const int CurrentPersonalDataMaxLength = VideoManifestMetadata.PersonalDataMaxLength;
+        public const int CurrentTitleMaxLength = VideoManifestMetadata.TitleMaxLength;
 
         // Fields.
         private List<ValidationError> _validationErrors = new();
@@ -42,32 +40,13 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
         // Properties.
         public virtual bool? IsValid { get; private set; }
         public virtual SwarmReference ManifestReference { get; protected set; }
-        public virtual VideoManifestMetadataBase? Metadata { get; protected set; }
+        public virtual VideoManifestMetadata? Metadata { get; protected set; }
         public virtual IEnumerable<ValidationError> ValidationErrors
         {
             get => _validationErrors;
             protected set => _validationErrors = new List<ValidationError>(value ?? Array.Empty<ValidationError>());
         }
         public virtual DateTime? ValidationTime { get; private set; }
-
-        // Public methods.
-        public virtual string? TryGetDescription() =>
-            Metadata switch
-            {
-                null => null,
-                VideoManifestMetadataV1 metadataV1 => metadataV1.Description,
-                VideoManifestMetadataV2 metadataV2 => metadataV2.Description,
-                _ => throw new InvalidOperationException()
-            };
-
-        public virtual string? TryGetTitle() =>
-            Metadata switch
-            {
-                null => null,
-                VideoManifestMetadataV1 metadataV1 => metadataV1.Title,
-                VideoManifestMetadataV2 metadataV2 => metadataV2.Title,
-                _ => throw new InvalidOperationException()
-            };
 
         // Internal methods.
         internal virtual void FailedValidation(IEnumerable<ValidationError> validationErrors)
@@ -78,7 +57,7 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
             ValidationTime = DateTime.UtcNow;
         }
 
-        internal virtual void SucceededValidation(VideoManifestMetadataBase metadata)
+        internal virtual void SucceededValidation(VideoManifestMetadata metadata)
         {
             IsValid = true;
             Metadata = metadata;

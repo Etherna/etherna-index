@@ -14,7 +14,6 @@
 
 using Etherna.EthernaIndex.Domain;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.EthernaIndex.Services.Extensions;
 using Etherna.EthernaIndex.Services.Infrastructure;
 using Etherna.Sdk.Tools.Video.Models;
@@ -51,7 +50,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
 
             logger.VideoManifestValidationStarted(videoId, manifestReference);
 
-            VideoManifestMetadataBase videoMetadata;
+            VideoManifestMetadata videoMetadata;
             var validationErrors = new List<ValidationError>();
 
             // Get published video manifest.
@@ -103,10 +102,9 @@ namespace Etherna.EthernaIndex.Services.Tasks
 
             if (publishedVideoManifest.Manifest is not null)
             {
-                //legacy v1 manifests use direct swarm references as sources, and can't be
-                //represented with paths relative to the manifest root. Reject them explicitly,
-                //or they would be stored as v2 metadata with unresolvable paths (EID-252).
-                //assume is manifest v2, until https://etherna.atlassian.net/browse/EID-240
+                //the manifests before v2.0 give direct swarm references as sources, where the SDK reads paths
+                //relative to the manifest root. Reject them explicitly, or they would be stored with
+                //unresolvable paths (EID-252).
                 if (publishedVideoManifest.SchemaVersion is { Major: < 2 })
                 {
                     validationErrors.Add(new ValidationError(
@@ -121,30 +119,41 @@ namespace Etherna.EthernaIndex.Services.Tasks
                     return;
                 }
 
-                videoMetadata = new VideoManifestMetadataV2(
+                videoMetadata = new VideoManifestMetadata(
                     publishedVideoManifest.Manifest.Title,
                     publishedVideoManifest.Manifest.Description,
                     (long)publishedVideoManifest.Manifest.Duration.TotalSeconds,
                     publishedVideoManifest.Manifest.VideoSources.Select(vs =>
-                        new VideoSourceV2(
+                        new VideoSource(
                             vs.Uri,
                             vs.Metadata.Quality,
                             vs.Metadata.TotalSourceSize,
-                            vs.Metadata.VideoType.ToString())),
+                            vs.Metadata.VideoType.ToString(),
+                            vs.Metadata.Variants.Select(v =>
+                                new VideoSourceVariant(
+                                    v.Uri,
+                                    v.Variant.Quality,
+                                    v.Variant.Codecs,
+                                    v.Variant.TotalSourceSize)),
+                            vs.Metadata.AudioRenditions.Select(r =>
+                                new VideoSourceAudioRendition(
+                                    r.Uri,
+                                    r.AudioRendition.TotalSourceSize)))),
                     publishedVideoManifest.Manifest.Thumbnail is null
                         ? null
-                        : new ThumbnailV2(
+                        : new Thumbnail(
                             publishedVideoManifest.Manifest.Thumbnail.AspectRatio,
                             publishedVideoManifest.Manifest.Thumbnail.Blurhash,
                             publishedVideoManifest.Manifest.Thumbnail.Sources.Select(ts =>
-                                new ImageSourceV2(
+                                new ImageSource(
                                     ts.Metadata.Width,
                                     ts.Uri,
                                     ts.Metadata.ImageType.ToString()))),
                     publishedVideoManifest.Manifest.AspectRatio,
                     publishedVideoManifest.Manifest.CreatedAt.ToUnixTimeSeconds(),
                     publishedVideoManifest.Manifest.UpdatedAt?.ToUnixTimeSeconds(),
-                    publishedVideoManifest.Manifest.PersonalDataRaw);
+                    publishedVideoManifest.Manifest.PersonalDataRaw,
+                    publishedVideoManifest.Manifest.IsNsfw);
 
                 logger.VideoManifestValidationRetrievedManifest(videoId, manifestReference);
             }

@@ -15,34 +15,61 @@
 using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
+namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 {
-    public class VideoSourceV2 : ModelBase
+    public class VideoSource : ModelBase
     {
+        // Fields.
+        private List<VideoSourceAudioRendition> _audioRenditions = [];
+        private List<VideoSourceVariant> _variants = [];
+
         // Constructors.
-        public VideoSourceV2(
+        public VideoSource(
             SwarmUri path,
             string? quality,
             long size,
-            string type)
+            string type,
+            IEnumerable<VideoSourceVariant> variants,
+            IEnumerable<VideoSourceAudioRendition> audioRenditions)
         {
+            AudioRenditions = audioRenditions;
             Path = path;
             Quality = quality;
             Size = size;
             Type = type;
+            Variants = variants;
         }
 
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        protected VideoSourceV2() { }
+        protected VideoSource() { }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
         // Properties.
-        //from v2.0
+        //of the hls source of a manifest from v3.0, as its master playlist lists them: empty for any other source
+        public virtual IEnumerable<VideoSourceAudioRendition> AudioRenditions
+        {
+            get => _audioRenditions;
+            protected set => _audioRenditions = [..value ?? []];
+        }
+
+        //declared by the manifests before v2.0 only
+        public virtual int? Bitrate { get; set; }
+
+        //relative to the root of the manifest, or the reference of the content itself in the manifests before v2.0
         public virtual SwarmUri Path { get; set; }
+
         public virtual string? Quality { get; set; }
         public virtual long Size { get; set; }
         public virtual string Type { get; set; }
+
+        //of the hls source of a manifest from v3.0, as its master playlist lists them: empty for any other source
+        public virtual IEnumerable<VideoSourceVariant> Variants
+        {
+            get => _variants;
+            protected set => _variants = [..value ?? []];
+        }
 
         // Methods.
         public override bool Equals(object? obj)
@@ -50,10 +77,13 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
             if (ReferenceEquals(this, obj)) return true;
             if (obj is null) return false;
             return GetType() == obj.GetType() &&
-                EqualityComparer<SwarmUri>.Default.Equals(Path, (obj as VideoSourceV2)!.Path) &&
-                EqualityComparer<string>.Default.Equals(Quality, (obj as VideoSourceV2)!.Quality) &&
-                Size.Equals((obj as VideoSourceV2)?.Size) &&
-                EqualityComparer<string>.Default.Equals(Type, (obj as VideoSourceV2)!.Type);
+                AudioRenditions.SequenceEqual(((VideoSource)obj).AudioRenditions) &&
+                EqualityComparer<int?>.Default.Equals(Bitrate, (obj as VideoSource)!.Bitrate) &&
+                EqualityComparer<SwarmUri>.Default.Equals(Path, (obj as VideoSource)!.Path) &&
+                EqualityComparer<string>.Default.Equals(Quality, (obj as VideoSource)!.Quality) &&
+                Size.Equals((obj as VideoSource)?.Size) &&
+                EqualityComparer<string>.Default.Equals(Type, (obj as VideoSource)!.Type) &&
+                Variants.SequenceEqual(((VideoSource)obj).Variants);
         }
 
         public override int GetHashCode() =>

@@ -27,7 +27,9 @@ source together with its build and deployment configuration.
 ## Features
 
 - **Video indexing** — videos published on Swarm are registered by their manifest reference; manifests are
-  fetched from the Swarm gateway and validated asynchronously (Hangfire) before becoming searchable.
+  fetched from the Swarm gateway and validated asynchronously (Hangfire) before becoming searchable. The
+  manifests of schema 2.x and 3.0 are indexed, a 3.0 one with the variants and the audio renditions of its
+  HLS video, each with its size, and with its marker of a video not safe for work.
 - **REST API** — Minimal APIs under `/api/v0.3`, with an interactive Scalar reference at `/scalar/index03`
   (OAuth2 login against the Etherna SSO). Errors answer their status code with the plain message as a JSON
   string.

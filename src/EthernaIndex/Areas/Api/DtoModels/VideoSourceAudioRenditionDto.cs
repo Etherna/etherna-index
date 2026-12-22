@@ -12,9 +12,16 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
+using Etherna.SwarmSdk.Models;
+
+namespace Etherna.EthernaIndex.Areas.Api.DtoModels
 {
-    public abstract class VideoManifestMetadataBase : ModelBase
+    public class VideoSourceAudioRenditionDto(
+        SwarmAddress path,
+        long size)
     {
+        // Properties.
+        public SwarmAddress Path { get; private set; } = path;
+        public long Size { get; private set; } = size;
     }
 }

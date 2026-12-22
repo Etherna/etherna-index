@@ -12,7 +12,7 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
+using Etherna.EthernaIndex.Domain.Models.VideoAgg;
 using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
 using System;
@@ -81,16 +81,17 @@ namespace Etherna.EthernaIndex.Domain.Models
         {
             // Action.
             manifest.SucceededValidation(
-                new VideoManifestMetadataV2(
+                new VideoManifestMetadata(
                     "TitleTest",
                     "DescTest",
                     12345,
-                    [new VideoSourceV2("myPath", "720", 32, "mp4")],
+                    [new VideoSource("myPath", "720", 32, "mp4", [], [])],
                     null,
                     1,
                     456,
                     null,
-                    null));
+                    null,
+                    false));
 
             // Assert.
             Assert.True(manifest.IsValid);
@@ -102,16 +103,17 @@ namespace Etherna.EthernaIndex.Domain.Models
         public void SuccessfulValidation_SetMetadata()
         {
             // Arrange.
-            var metadata = new VideoManifestMetadataV2(
+            var metadata = new VideoManifestMetadata(
                 "FeddTopicTest",
                 "DescTest",
                 1,
-                [new VideoSourceV2("path1", "10801", 4, "type1")],
-                new ThumbnailV2(1.78f, "BlurTst", new[] { new ImageSourceV2(1080, "Test1", "image") }),
+                [new VideoSource("path1", "10801", 4, "type1", [], [])],
+                new Thumbnail(1.78f, "BlurTst", new[] { new ImageSource(1080, "Test1", "image") }),
                 1.78f,
                 12345,
                 54321,
-                "{}");
+                "{}",
+                false);
 
             // Action.
             manifest.SucceededValidation(metadata);

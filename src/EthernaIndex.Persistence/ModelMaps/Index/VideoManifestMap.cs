@@ -14,16 +14,17 @@
 
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.MongoDB.Bson;
+using Etherna.MongoDB.Bson.Serialization;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
 using Etherna.Scrinium.Core;
 using Etherna.Scrinium.Core.Options;
 using Etherna.Scrinium.Core.Serialization;
 using Etherna.Scrinium.Core.Serialization.Serializers;
 using Etherna.SwarmSdk.Models;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -91,24 +92,26 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                             var duration = m.ExtraElements.TryGetValue("Duration", out var durationObj) ?
                                 (long)(durationObj ?? 0L) : 0L;
                             var sources = m.ExtraElements.TryGetValue("Sources", out var sourcesObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSourceV1>>(sourcesObj) :
-                                new List<VideoSourceV1>();
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSource>>(sourcesObj) :
+                                [];
                             var thumbnail = m.ExtraElements.TryGetValue("Thumbnail", out var thumbnailObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<ThumbnailV1>(thumbnailObj) :
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<Thumbnail>(thumbnailObj) :
                                 null;
                             var personalData = m.ExtraElements.TryGetValue("PersonalData", out var personalDataObj) ?
                                 (string?)personalDataObj : null;
 
                             // Update model.
-                            var metadata = new VideoManifestMetadataV1(
+                            var metadata = new VideoManifestMetadata(
                                 title,
                                 description,
                                 duration,
                                 sources,
                                 thumbnail,
+                                0,
+                                0,
                                 null,
-                                null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -147,24 +150,26 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                             var duration = m.ExtraElements.TryGetValue("Duration", out var durationObj) ?
                                 (long)(double)(durationObj ?? 0.0) : 0L; //was double
                             var sources = m.ExtraElements.TryGetValue("Sources", out var sourcesObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSourceV1>>(sourcesObj) :
-                                new List<VideoSourceV1>();
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSource>>(sourcesObj) :
+                                [];
                             var thumbnail = m.ExtraElements.TryGetValue("Thumbnail", out var thumbnailObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<ThumbnailV1>(thumbnailObj) :
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<Thumbnail>(thumbnailObj) :
                                 null;
                             var personalData = m.ExtraElements.TryGetValue("PersonalData", out var personalDataObj) ?
                                 (string?)personalDataObj : null;
 
                             // Update model.
-                            var metadata = new VideoManifestMetadataV1(
+                            var metadata = new VideoManifestMetadata(
                                 title,
                                 description,
                                 duration,
                                 sources,
                                 thumbnail,
+                                0,
+                                0,
                                 null,
-                                null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -203,24 +208,26 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                             var duration = m.ExtraElements.TryGetValue("Duration", out var durationObj) ?
                                 (long)(double)(durationObj ?? 0.0) : 0L; //was double
                             var sources = m.ExtraElements.TryGetValue("Sources", out var sourcesObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSourceV1>>(sourcesObj) :
-                                new List<VideoSourceV1>();
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<List<VideoSource>>(sourcesObj) :
+                                [];
                             var thumbnail = m.ExtraElements.TryGetValue("Thumbnail", out var thumbnailObj) ?
-                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<ThumbnailV1>(thumbnailObj) :
+                                new ExtraElementsSerializer(dbContextEngine).DeserializeValue<Thumbnail>(thumbnailObj) :
                                 null;
                             var personalData = m.ExtraElements.TryGetValue("PersonalData", out var personalDataObj) ?
                                 (string?)personalDataObj : null;
 
                             // Update model.
-                            var metadata = new VideoManifestMetadataV1(
+                            var metadata = new VideoManifestMetadata(
                                 title,
                                 description,
                                 duration,
                                 sources,
                                 thumbnail,
+                                0,
+                                0,
                                 null,
-                                null,
-                                personalData);
+                                personalData,
+                                false);
                             ReflectionHelper.SetValue(m, vm => vm.Metadata!, metadata);
                         }
 
@@ -230,38 +237,79 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
             dbContextEngine.MapRegistry.AddModelMap<ValidationError>(
                 "f555eaa8-d8e1-4f23-a402-8b9ac5930832"); //v0.3.0
 
-            dbContextEngine.MapRegistry.AddModelMap<VideoManifestMetadataBase>(
-                "07b4aaa1-c6a2-4dc0-9342-0acd81a2c63e"); //v0.3.9
+            /* Until v0.4.0 the metadata of a manifest were kept in models of their own for each schema version of
+             * the manifest: the secondary schemas read the documents those models stored into the single one. */
+            dbContextEngine.MapRegistry.AddModelMap<VideoManifestMetadata>(
+                "424017d7-c0e8-4c82-af53-6f2a59ef8aeb") //v0.4.0
+                .AddSecondarySchema(
+                    "eff75fd8-54ea-437f-862b-782a153416bc") //v0.3.9, manifest v2
+                .AddSecondarySchema(
+                    "8bc43b2f-985b-443c-9a16-e9420a8a1d9d", //v0.3.9, manifest v1
+                    mm =>
+                    {
+                        mm.AutoMap();
 
-            //manifest v1
-            dbContextEngine.MapRegistry.AddModelMap<VideoManifestMetadataV1>( //v0.3.9
-                "8bc43b2f-985b-443c-9a16-e9420a8a1d9d");
+                        // The creation time could be stored as null: the fix function reads it.
+                        mm.UnmapMember(m => m.CreatedAt);
+                    },
+                    fixDeserializedModelFunc: (_, m) =>
+                    {
+                        if (m.ExtraElements is not null &&
+                            m.ExtraElements.TryGetValue("CreatedAt", out var createdAtObj) &&
+                            createdAtObj is not null)
+                            ReflectionHelper.SetValue(m, mm => mm.CreatedAt, Convert.ToInt64(createdAtObj, CultureInfo.InvariantCulture));
 
-            dbContextEngine.MapRegistry.AddModelMap<ThumbnailV1>(
-                "91ce6fdc-b59a-46bc-9ad0-7a8608cdfa1c") //v0.3.0
+                        return Task.FromResult(m);
+                    });
+
+            dbContextEngine.MapRegistry.AddModelMap<Thumbnail>(
+                "5069ec4e-0d41-466e-812c-7ccda2fc3726") //v0.4.0
+                .AddSecondarySchema(
+                    "36966654-d85c-455b-b870-7b49e1124e6d") //v0.3.9, manifest v2
+                .AddSecondarySchema(
+                    "91ce6fdc-b59a-46bc-9ad0-7a8608cdfa1c", //v0.3.0, manifest v1
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // The sources were a dictionary from the width to the reference: the fix function reads it.
+                        mm.UnmapMember(t => t.Sources);
+                    },
+                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async)
                 .AddFallbackSchema(mm => //dev (pre v0.3.0), published for WAM event
-                {
-                    mm.AutoMap();
+                    {
+                        mm.AutoMap();
 
-                    // Set members with custom name.
-                    mm.GetMemberMap(i => i.Blurhash).SetElementName("BlurHash");
-                });
+                        // Set members with custom name.
+                        mm.GetMemberMap(t => t.Blurhash).SetElementName("BlurHash");
 
-            dbContextEngine.MapRegistry.AddModelMap<VideoSourceV1>(
-                "ca9caff9-df18-4101-a362-f8f449bb2aac"); //v0.3.0
+                        // The sources were a dictionary from the width to the reference: the fix function reads it.
+                        mm.UnmapMember(t => t.Sources);
+                    },
+                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async);
 
-            //manifest v2
-            dbContextEngine.MapRegistry.AddModelMap<VideoManifestMetadataV2>(
-                "eff75fd8-54ea-437f-862b-782a153416bc"); //v0.3.9
+            dbContextEngine.MapRegistry.AddModelMap<ImageSource>(
+                "60a7b931-7963-4064-8d0d-c5cac866589a") //v0.4.0
+                .AddSecondarySchema(
+                    "1fbae0a8-9ee0-40f0-a8ad-21a0083fcb66"); //v0.3.9, manifest v2
 
-            dbContextEngine.MapRegistry.AddModelMap<ThumbnailV2>(
-                "36966654-d85c-455b-b870-7b49e1124e6d"); //v0.3.9
+            dbContextEngine.MapRegistry.AddModelMap<VideoSource>(
+                "1075a495-b3a5-404e-9806-43de7de86a69") //v0.4.0
+                .AddSecondarySchema(
+                    "91231db0-aded-453e-8178-f28a0a19776a") //v0.3.9, manifest v2
+                .AddSecondarySchema(
+                    "ca9caff9-df18-4101-a362-f8f449bb2aac", //v0.3.0, manifest v1
+                    InitializeSourceOfManifestV1Schema,
+                    fixDeserializedModelFunc: FixSourceOfManifestV1Async)
+                .AddFallbackSchema( //dev (pre v0.3.0), published for WAM event
+                    InitializeSourceOfManifestV1Schema,
+                    fixDeserializedModelFunc: FixSourceOfManifestV1Async);
 
-            dbContextEngine.MapRegistry.AddModelMap<ImageSourceV2>(
-                "1fbae0a8-9ee0-40f0-a8ad-21a0083fcb66"); //v0.3.9
+            dbContextEngine.MapRegistry.AddModelMap<VideoSourceAudioRendition>(
+                "efe776b0-66bd-488a-8aee-0367ef8133b5"); //v0.4.0
 
-            dbContextEngine.MapRegistry.AddModelMap<VideoSourceV2>(
-                "91231db0-aded-453e-8178-f28a0a19776a"); //v0.3.9
+            dbContextEngine.MapRegistry.AddModelMap<VideoSourceVariant>(
+                "d55e6552-ccb6-4642-a158-a6879d87ce38"); //v0.4.0
         }
 
         /// <summary>
@@ -328,5 +376,45 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                 });
                 config.AddModelMap<VideoManifest>("1ca89e6c-716c-4936-b7dc-908c057a3e41", _ => { });
             });
+
+        // Helpers.
+        private static Task<VideoSource> FixSourceOfManifestV1Async(IDbContext dbContext, VideoSource source)
+        {
+            //a manifest v1 had mp4 sources only, and didn't declare their type
+            source.Type = "mp4";
+
+            if (source.ExtraElements is not null &&
+                source.ExtraElements.TryGetValue("Size", out var sizeObj) &&
+                sizeObj is not null)
+                source.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
+
+            return Task.FromResult(source);
+        }
+
+        private static Task<Thumbnail> FixThumbnailOfManifestV1Async(IDbContext dbContext, Thumbnail thumbnail)
+        {
+            if (thumbnail.ExtraElements is not null &&
+                thumbnail.ExtraElements.TryGetValue("Sources", out var sourcesObj))
+                ReflectionHelper.SetValue(
+                    thumbnail,
+                    t => t.Sources,
+                    ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
+                        int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
+                        SwarmReference.FromString((string)s.Value),
+                        null)));
+
+            return Task.FromResult(thumbnail);
+        }
+
+        private static void InitializeSourceOfManifestV1Schema(BsonClassMap<VideoSource> mm)
+        {
+            mm.AutoMap();
+
+            // The path was the reference of the content.
+            mm.GetMemberMap(s => s.Path).SetElementName("Reference");
+
+            // The size could be stored as null: the fix function reads it.
+            mm.UnmapMember(s => s.Size);
+        }
     }
 }

@@ -13,11 +13,8 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.EthernaIndex.Domain.Models;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 
 namespace Etherna.EthernaIndex.ElasticSearch.Documents
@@ -47,45 +44,21 @@ namespace Etherna.EthernaIndex.ElasticSearch.Documents
             ManifestReference = video.LastValidManifest.ManifestReference.ToString();
             OwnerSharedInfoId = video.Owner.SharedInfoId;
 
-            switch (video.LastValidManifest.Metadata)
-            {
-                case VideoManifestMetadataV1 metadataV1:
-                    Description = metadataV1.Description;
-                    Duration = metadataV1.Duration;
-                    Title = metadataV1.Title;
+            var metadata = video.LastValidManifest.Metadata;
+            Description = metadata.Description;
+            Duration = metadata.Duration;
+            Title = metadata.Title;
 
-                    if (metadataV1.Thumbnail is not null)
-                        Thumbnail = new ImageDocument(
-                            metadataV1.Thumbnail.AspectRatio,
-                            metadataV1.Thumbnail.Blurhash,
-                            metadataV1.Thumbnail.Sources.Select(s =>
-                                new SourceImageDocument(
-                                    int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
-                                    s.Value,
-                                    null)));
-                    else
-                        Thumbnail = new ImageDocument(1, "", []);
-                    break;
-
-                case VideoManifestMetadataV2 metadataV2:
-                    Description = metadataV2.Description;
-                    Duration = metadataV2.Duration;
-                    Title = metadataV2.Title;
-
-                    if (metadataV2.Thumbnail is not null)
-                        Thumbnail = new ImageDocument(
-                            metadataV2.Thumbnail.AspectRatio,
-                            metadataV2.Thumbnail.Blurhash,
-                            metadataV2.Thumbnail.Sources.Select(s => new SourceImageDocument(
-                                s.Width,
-                                s.Path.ToSwarmAddress(video.LastValidManifest.ManifestReference),
-                                s.Type)));
-                    else
-                        Thumbnail = new ImageDocument(1, "", []);
-                    break;
-
-                default: throw new InvalidOperationException();
-            }
+            if (metadata.Thumbnail is not null)
+                Thumbnail = new ImageDocument(
+                    metadata.Thumbnail.AspectRatio,
+                    metadata.Thumbnail.Blurhash,
+                    metadata.Thumbnail.Sources.Select(s => new SourceImageDocument(
+                        s.Width,
+                        s.Path.ToSwarmAddress(video.LastValidManifest.ManifestReference),
+                        s.Type)));
+            else
+                Thumbnail = new ImageDocument(1, "", []);
         }
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
         public VideoDocument() { }

@@ -16,27 +16,31 @@ using Etherna.SwarmSdk.Models;
 using System;
 using System.Collections.Generic;
 
-namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
+namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
 {
-    public class ImageSourceV2 : ModelBase
+    public class ImageSource : ModelBase
     {
         // Constructors.
-        public ImageSourceV2(
+        public ImageSource(
             int width,
             SwarmUri path,
-            string type)
+            string? type)
         {
             Width = width;
             Type = type;
             Path = path;
         }
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        protected ImageSourceV2() { }
+        protected ImageSource() { }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
         // Properties.
+        //relative to the root of the manifest, or the reference of the content itself in the manifests before v2.0
         public virtual SwarmUri Path { get; set; }
-        public virtual string Type { get; set; }
+
+        //null where the manifest declares none, as the ones before v2.0
+        public virtual string? Type { get; set; }
+
         public virtual int Width { get; set; }
 
         // Methods.
@@ -45,14 +49,18 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2
             if (ReferenceEquals(this, obj)) return true;
             if (obj is null) return false;
             return GetType() == obj.GetType() &&
-                EqualityComparer<int?>.Default.Equals(Width, (obj as ImageSourceV2)!.Width) &&
-                EqualityComparer<string>.Default.Equals(Type, (obj as ImageSourceV2)!.Type) &&
-                EqualityComparer<SwarmUri>.Default.Equals(Path, (obj as ImageSourceV2)!.Path);
+                EqualityComparer<int?>.Default.Equals(Width, (obj as ImageSource)!.Width) &&
+                EqualityComparer<string>.Default.Equals(Type, (obj as ImageSource)!.Type) &&
+                EqualityComparer<SwarmUri>.Default.Equals(Path, (obj as ImageSource)!.Path);
         }
 
-        public override int GetHashCode() =>
-            Path.GetHashCode() ^
-            Type.GetHashCode(StringComparison.Ordinal) ^
-            Width.GetHashCode();
+        public override int GetHashCode()
+        {
+            var hashCode = new HashCode();
+            hashCode.Add(Path);
+            hashCode.Add(Type, StringComparer.Ordinal);
+            hashCode.Add(Width);
+            return hashCode.ToHashCode();
+        }
     }
 }

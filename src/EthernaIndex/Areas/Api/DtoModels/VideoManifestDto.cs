@@ -13,8 +13,6 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV1;
-using Etherna.EthernaIndex.Domain.Models.VideoAgg.ManifestV2;
 using Etherna.EthernaIndex.ElasticSearch.Documents;
 using Etherna.SwarmSdk.Models;
 using System;
@@ -34,60 +32,35 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
 
             Hash = videoManifest.ManifestReference;
 
-            switch (videoManifest.Metadata)
+            var metadata = videoManifest.Metadata;
+            if (metadata is null)
             {
-                case null:
-                    Sources = Array.Empty<SourceDto>();
-                    break;
-
-                case VideoManifestMetadataV1 metadataV1:
-                    Description = metadataV1.Description;
-                    Duration = metadataV1.Duration;
-                    OriginalQuality = null;
-                    PersonalData = metadataV1.PersonalData;
-                    Sources = metadataV1.Sources
-                        .Select(s => new SourceDto(
-                            s.Bitrate,
-                            s.Quality,
-                            s.Reference,
-                            s.Size ?? 0));
-
-                    if (metadataV1.Thumbnail is not null)
-                        Thumbnail = new ImageDto(
-                            metadataV1.Thumbnail.AspectRatio,
-                            metadataV1.Thumbnail.Blurhash,
-                            metadataV1.Thumbnail.Sources.ToDictionary(
-                                s => s.Key,
-                                s => (SwarmAddress)s.Value));
-
-                    Title = metadataV1.Title;
-                    break;
-
-                case VideoManifestMetadataV2 metadataV2:
-                    Description = metadataV2.Description;
-                    Duration = metadataV2.Duration;
-                    PersonalData = metadataV2.PersonalData;
-                    Sources = metadataV2.Sources
-                        .Select(s => new SourceDto(
-                            null,
-                            s.Quality ?? "",
-                            s.Path.ToSwarmAddress(videoManifest.ManifestReference),
-                            s.Size));
-
-                    if (metadataV2.Thumbnail is not null)
-                        Thumbnail = new ImageDto(
-                            metadataV2.Thumbnail.AspectRatio,
-                            metadataV2.Thumbnail.Blurhash,
-                            metadataV2.Thumbnail.Sources.ToDictionary(
-                                s => $"{s.Width}w",
-                                s => s.Path.ToSwarmAddress(videoManifest.ManifestReference)));
-
-                    Title = metadataV2.Title;
-                    break;
-
-                default: throw new InvalidOperationException();
+                Sources = [];
+                return;
             }
 
+            Description = metadata.Description;
+            Duration = metadata.Duration;
+            PersonalData = metadata.PersonalData;
+            Sources = metadata.Sources
+                .Select(s => new SourceDto(
+                    s.Bitrate,
+                    s.Quality ?? "",
+                    s.Path.ToSwarmAddress(videoManifest.ManifestReference),
+                    s.Size));
+
+            //this dto has one address for each width: the first, where the thumbnail comes in more formats at a width
+            if (metadata.Thumbnail is not null)
+                Thumbnail = new ImageDto(
+                    metadata.Thumbnail.AspectRatio,
+                    metadata.Thumbnail.Blurhash,
+                    metadata.Thumbnail.Sources
+                        .GroupBy(s => s.Width)
+                        .ToDictionary(
+                            g => $"{g.Key}w",
+                            g => g.First().Path.ToSwarmAddress(videoManifest.ManifestReference)));
+
+            Title = metadata.Title;
         }
 
         public VideoManifestDto(
@@ -102,13 +75,16 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
             OriginalQuality = null;
             Sources = [];
 
+            //this dto has one address for each width: the first, where the thumbnail comes in more formats at a width
             if (videoDocument.Thumbnail is not null)
                 Thumbnail = new ImageDto(
                     videoDocument.Thumbnail.AspectRatio,
                     videoDocument.Thumbnail.Blurhash,
-                    videoDocument.Thumbnail.Sources.ToDictionary(
-                        s => $"{s.Width}w",
-                        s => SwarmAddress.FromString(s.Path)));
+                    videoDocument.Thumbnail.Sources
+                        .GroupBy(s => s.Width)
+                        .ToDictionary(
+                            g => $"{g.Key}w",
+                            g => SwarmAddress.FromString(g.First().Path)));
 
             Title = videoDocument.Title;
         }
