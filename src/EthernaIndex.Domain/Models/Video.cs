@@ -82,7 +82,7 @@ namespace Etherna.EthernaIndex.Domain.Models
 
         public virtual void FailedManifestValidation(
             VideoManifest manifest,
-            IEnumerable<ValidationError> validationErrors)
+            IEnumerable<string> validationErrors)
         {
             ArgumentNullException.ThrowIfNull(manifest);
             ArgumentNullException.ThrowIfNull(validationErrors);

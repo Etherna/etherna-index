@@ -14,13 +14,11 @@
 
 using Etherna.EthernaIndex.Domain.Models.UserAgg;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
 using Moq;
 using System;
 using System.Linq;
 using Xunit;
-using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
 namespace Etherna.EthernaIndex.Domain.Models
 {
@@ -103,7 +101,7 @@ namespace Etherna.EthernaIndex.Domain.Models
                     null,
                     false));
             else
-                videoManifest.FailedValidation([new(ValidationErrorType.Unknown, "test")]);
+                videoManifest.FailedValidation(["test"]);
 
             return videoManifest;
         }

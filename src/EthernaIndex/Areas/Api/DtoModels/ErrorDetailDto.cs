@@ -12,30 +12,11 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
-using Etherna.Sdk.Tools.Video.Models;
-using System;
-
 namespace Etherna.EthernaIndex.Areas.Api.DtoModels
 {
-    public class ErrorDetailDto
+    public class ErrorDetailDto(string errorMessage)
     {
-        // Constructors.
-        public ErrorDetailDto(
-            string errorMessage,
-            ValidationErrorType errorType)
-        {
-            ErrorMessage = errorMessage;
-            ErrorType = errorType;
-
-#pragma warning disable CS0618 // Type or member is obsolete
-            ErrorNumber = errorType;
-#pragma warning restore CS0618 // Type or member is obsolete
-        }
-
         // Properties.
-        public virtual string ErrorMessage { get; private set; }
-        [Obsolete("Use ErrorType instead")]
-        public virtual ValidationErrorType ErrorNumber { get; private set; }
-        public virtual ValidationErrorType ErrorType { get; private set; }
+        public string ErrorMessage { get; private set; } = errorMessage;
     }
 }

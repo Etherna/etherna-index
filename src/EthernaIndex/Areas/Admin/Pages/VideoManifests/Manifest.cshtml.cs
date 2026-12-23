@@ -43,7 +43,7 @@ namespace Etherna.EthernaIndex.Areas.Admin.Pages.VideoManifests
 
                 CreationDateTime = videoManifest.CreationDateTime;
                 Description = videoManifest.Metadata?.Description;
-                ErrorsDetails = videoManifest.ValidationErrors.Select(i => $"[{i.ErrorType}]: {i.ErrorMessage}");
+                ErrorsDetails = videoManifest.ValidationErrors;
                 IsValid = videoManifest.IsValid;
                 ManifestReference = videoManifest.ManifestReference;
                 Title = videoManifest.Metadata?.Title ?? videoManifest.Id;

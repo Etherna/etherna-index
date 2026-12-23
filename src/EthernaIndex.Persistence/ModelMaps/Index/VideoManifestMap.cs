@@ -14,8 +14,8 @@
 
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
+using Etherna.EthernaIndex.Persistence.Serializers;
 using Etherna.MongoDB.Bson;
-using Etherna.MongoDB.Bson.Serialization;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
 using Etherna.Scrinium.Core;
 using Etherna.Scrinium.Core.Options;
@@ -34,10 +34,32 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
     {
         public void Register(IDbContextEngine dbContextEngine)
         {
+            /* Until v0.4.0 a validation error was a model of its own, with the type of the error beside its message:
+             * the secondary schemas read the documents it stored into their messages. */
             dbContextEngine.MapRegistry.AddModelMap<VideoManifest>(
-                "d2ee14f7-2223-47e1-8b05-1426995d3233") //v0.3.15
+                "6427eadd-cb1a-4640-9405-d01816b3feef") //v0.4.0
+                .AddSecondarySchema(
+                    "d2ee14f7-2223-47e1-8b05-1426995d3233", //v0.3.15
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    })
                 .AddSecondarySchema(
                     "4d75fd4f-157a-4c0f-a5fa-e8a17ed28887", //v0.3.12
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                         {
                             if (m.ExtraElements is null)
@@ -51,6 +73,15 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         })
                 .AddSecondarySchema(
                     "c32a815b-4667-4534-8276-eb3c1d812d09", //v0.3.9
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                     {
                         if (m.ExtraElements is null)
@@ -68,6 +99,15 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     })
                 .AddSecondarySchema(
                     "a48b92d6-c02d-4b1e-b1b0-0526c4bcaa6e", //v0.3.4
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                     {
                         if (m.ExtraElements is null)
@@ -122,6 +162,11 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     mm =>
                     {
                         mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
 
                         // Set renamed members.
                         mm.GetMemberMap(m => m.ValidationErrors).SetElementName("ErrorValidationResults");
@@ -181,6 +226,11 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     {
                         mm.AutoMap();
 
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+
                         // Set renamed members.
                         mm.GetMemberMap(m => m.ValidationErrors).SetElementName("ErrorValidationResults");
                     },
@@ -234,9 +284,6 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         return Task.FromResult(m);
                     });
 
-            dbContextEngine.MapRegistry.AddModelMap<ValidationError>(
-                "f555eaa8-d8e1-4f23-a402-8b9ac5930832"); //v0.3.0
-
             /* Until v0.4.0 the metadata of a manifest were kept in models of their own for each schema version of
              * the manifest: the secondary schemas read the documents those models stored into the single one. */
             dbContextEngine.MapRegistry.AddModelMap<VideoManifestMetadata>(
@@ -275,7 +322,20 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         // The sources were a dictionary from the width to the reference: the fix function reads it.
                         mm.UnmapMember(t => t.Sources);
                     },
-                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async)
+                    fixDeserializedModelFunc: (_, t) =>
+                    {
+                        if (t.ExtraElements is not null &&
+                            t.ExtraElements.TryGetValue("Sources", out var sourcesObj))
+                            ReflectionHelper.SetValue(
+                                t,
+                                tt => tt.Sources,
+                                ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
+                                    int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
+                                    SwarmReference.FromString((string)s.Value),
+                                    null)));
+
+                        return Task.FromResult(t);
+                    })
                 .AddFallbackSchema(mm => //dev (pre v0.3.0), published for WAM event
                     {
                         mm.AutoMap();
@@ -286,7 +346,20 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         // The sources were a dictionary from the width to the reference: the fix function reads it.
                         mm.UnmapMember(t => t.Sources);
                     },
-                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async);
+                    fixDeserializedModelFunc: (_, t) =>
+                    {
+                        if (t.ExtraElements is not null &&
+                            t.ExtraElements.TryGetValue("Sources", out var sourcesObj))
+                            ReflectionHelper.SetValue(
+                                t,
+                                tt => tt.Sources,
+                                ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
+                                    int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
+                                    SwarmReference.FromString((string)s.Value),
+                                    null)));
+
+                        return Task.FromResult(t);
+                    });
 
             dbContextEngine.MapRegistry.AddModelMap<ImageSource>(
                 "60a7b931-7963-4064-8d0d-c5cac866589a") //v0.4.0
@@ -299,11 +372,50 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     "91231db0-aded-453e-8178-f28a0a19776a") //v0.3.9, manifest v2
                 .AddSecondarySchema(
                     "ca9caff9-df18-4101-a362-f8f449bb2aac", //v0.3.0, manifest v1
-                    InitializeSourceOfManifestV1Schema,
-                    fixDeserializedModelFunc: FixSourceOfManifestV1Async)
-                .AddFallbackSchema( //dev (pre v0.3.0), published for WAM event
-                    InitializeSourceOfManifestV1Schema,
-                    fixDeserializedModelFunc: FixSourceOfManifestV1Async);
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // The path was the reference of the content.
+                        mm.GetMemberMap(s => s.Path).SetElementName("Reference");
+
+                        // The size could be stored as null: the fix function reads it.
+                        mm.UnmapMember(s => s.Size);
+                    },
+                    fixDeserializedModelFunc: (_, s) =>
+                    {
+                        //a manifest v1 had mp4 sources only, and didn't declare their type
+                        s.Type = "mp4";
+
+                        if (s.ExtraElements is not null &&
+                            s.ExtraElements.TryGetValue("Size", out var sizeObj) &&
+                            sizeObj is not null)
+                            s.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
+
+                        return Task.FromResult(s);
+                    })
+                .AddFallbackSchema(mm => //dev (pre v0.3.0), published for WAM event
+                    {
+                        mm.AutoMap();
+
+                        // The path was the reference of the content.
+                        mm.GetMemberMap(s => s.Path).SetElementName("Reference");
+
+                        // The size could be stored as null: the fix function reads it.
+                        mm.UnmapMember(s => s.Size);
+                    },
+                    fixDeserializedModelFunc: (_, s) =>
+                    {
+                        //a manifest v1 had mp4 sources only, and didn't declare their type
+                        s.Type = "mp4";
+
+                        if (s.ExtraElements is not null &&
+                            s.ExtraElements.TryGetValue("Size", out var sizeObj) &&
+                            sizeObj is not null)
+                            s.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
+
+                        return Task.FromResult(s);
+                    });
 
             dbContextEngine.MapRegistry.AddModelMap<VideoSourceAudioRendition>(
                 "efe776b0-66bd-488a-8aee-0367ef8133b5"); //v0.4.0
@@ -376,45 +488,5 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                 });
                 config.AddModelMap<VideoManifest>("1ca89e6c-716c-4936-b7dc-908c057a3e41", _ => { });
             });
-
-        // Helpers.
-        private static Task<VideoSource> FixSourceOfManifestV1Async(IDbContext dbContext, VideoSource source)
-        {
-            //a manifest v1 had mp4 sources only, and didn't declare their type
-            source.Type = "mp4";
-
-            if (source.ExtraElements is not null &&
-                source.ExtraElements.TryGetValue("Size", out var sizeObj) &&
-                sizeObj is not null)
-                source.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
-
-            return Task.FromResult(source);
-        }
-
-        private static Task<Thumbnail> FixThumbnailOfManifestV1Async(IDbContext dbContext, Thumbnail thumbnail)
-        {
-            if (thumbnail.ExtraElements is not null &&
-                thumbnail.ExtraElements.TryGetValue("Sources", out var sourcesObj))
-                ReflectionHelper.SetValue(
-                    thumbnail,
-                    t => t.Sources,
-                    ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
-                        int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
-                        SwarmReference.FromString((string)s.Value),
-                        null)));
-
-            return Task.FromResult(thumbnail);
-        }
-
-        private static void InitializeSourceOfManifestV1Schema(BsonClassMap<VideoSource> mm)
-        {
-            mm.AutoMap();
-
-            // The path was the reference of the content.
-            mm.GetMemberMap(s => s.Path).SetElementName("Reference");
-
-            // The size could be stored as null: the fix function reads it.
-            mm.UnmapMember(s => s.Size);
-        }
     }
 }
