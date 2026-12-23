@@ -70,6 +70,10 @@ namespace Etherna.EthernaIndex
 {
     public static class Program
     {
+        // Consts.
+        private static readonly TimeSpan LogSinkRequestTimeout = TimeSpan.FromSeconds(10);
+
+        // Methods.
         public static void Main(string[] args)
         {
             // Configure logging first.
@@ -153,6 +157,16 @@ namespace Etherna.EthernaIndex
                     // (Elastic:Username/Password set via env).
                     if (!string.IsNullOrEmpty(elasticUsername) && !string.IsNullOrEmpty(elasticPassword))
                         transport.Authentication(new BasicAuthentication(elasticUsername, elasticPassword));
+
+                    /* The sink calls Elasticsearch from its constructor, to register the templates of the
+                     * log stream, so the host waits for it before anything else. The default request
+                     * timeout of the transport is 10 minutes, which is how long a node that accepts the
+                     * connection and never answers holds a request: bound each one, the exports of the
+                     * log events too. The retries on the other nodes stop once the max retry timeout is
+                     * over, and it is the request timeout itself when not set: leave a request the time
+                     * to try every node. */
+                    transport.RequestTimeout(LogSinkRequestTimeout);
+                    transport.MaxRetryTimeout(LogSinkRequestTimeout * elasticNodes.Length);
                 })
                 .Enrich.WithProperty("Environment", env)
                 .ReadFrom.Configuration(configuration)

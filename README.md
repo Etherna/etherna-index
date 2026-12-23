@@ -178,9 +178,11 @@ src/
   EthernaIndex.ElasticSearch   Elasticsearch integration (documents, indexing, search)
   EthernaIndex                 ASP.NET Core host (API, admin area, authentication)
 test/
-  EthernaIndex.Domain.Tests        xUnit + Moq domain tests
-  EthernaIndex.Persistence.Tests   xUnit persistence / serialization tests
-  EthernaIndex.Services.Tests      xUnit services and tasks tests
+  EthernaIndex.Domain.Tests          xUnit + Moq domain tests
+  EthernaIndex.ElasticSearch.Tests   xUnit Elasticsearch integration tests
+  EthernaIndex.Persistence.Tests     xUnit persistence / serialization tests
+  EthernaIndex.Services.Tests        xUnit services and tasks tests
+  EthernaIndex.Tests                 xUnit host tests (API, configuration, startup)
 ```
 
 ## Contributing
