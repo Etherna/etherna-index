@@ -207,9 +207,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                 var etherAddress = await ethernaOidcClient.TryGetEtherAddressAsync();
                 if (etherAddress is not null)
                 {
-                    var (currentUser, _) = await userService.FindUserAsync(etherAddress);
-                    currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == id &&
-                        v.Owner.Id == currentUser.Id);
+                    var (currentUser, _) = await userService.TryFindUserAsync(etherAddress);
+                    if (currentUser is not null)
+                        currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == id &&
+                            v.Owner.Id == currentUser.Id);
                 }
 
                 logger.FindVideoById(id);
@@ -237,9 +238,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                 var etherAddress = await ethernaOidcClient.TryGetEtherAddressAsync();
                 if (etherAddress is not null)
                 {
-                    var (currentUser, _) = await userService.FindUserAsync(etherAddress);
-                    currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == id &&
-                        v.Owner.Id == currentUser.Id);
+                    var (currentUser, _) = await userService.TryFindUserAsync(etherAddress);
+                    if (currentUser is not null)
+                        currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == id &&
+                            v.Owner.Id == currentUser.Id);
                 }
 
                 logger.FindVideoById(id);
@@ -265,9 +267,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                 var etherAddress = await ethernaOidcClient.TryGetEtherAddressAsync();
                 if (etherAddress is not null)
                 {
-                    var (currentUser, _) = await userService.FindUserAsync(etherAddress);
-                    currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == video.Id &&
-                        v.Owner.Id == currentUser.Id);
+                    var (currentUser, _) = await userService.TryFindUserAsync(etherAddress);
+                    if (currentUser is not null)
+                        currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == video.Id &&
+                            v.Owner.Id == currentUser.Id);
                 }
 
                 logger.FindManifestByReference(reference);
@@ -294,9 +297,10 @@ namespace Etherna.EthernaIndex.Areas.Api
                 var etherAddress = await ethernaOidcClient.TryGetEtherAddressAsync();
                 if (etherAddress is not null)
                 {
-                    var (currentUser, _) = await userService.FindUserAsync(etherAddress);
-                    currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == video.Id &&
-                        v.Owner.Id == currentUser.Id);
+                    var (currentUser, _) = await userService.TryFindUserAsync(etherAddress);
+                    if (currentUser is not null)
+                        currentUserVideoVote = await dbContext.Votes.TryFindOneAsync(v => v.Video.Id == video.Id &&
+                            v.Owner.Id == currentUser.Id);
                 }
 
                 logger.FindManifestByReference(reference);
@@ -769,7 +773,8 @@ namespace Etherna.EthernaIndex.Areas.Api
                 // Get video and manifest.
                 var video = await dbContext.Videos.FindOneAsync(id);
                 await LoadVideoManifestsAsync([video]);
-                var manifest = video.VideoManifests.First(m => m.ManifestReference == reference);
+                var manifest = video.VideoManifests.FirstOrDefault(m => m.ManifestReference == reference) ??
+                    throw new KeyNotFoundException($"Video {id} has no manifest with reference {reference}");
 
                 // Get user info.
                 var address = await ethernaOidcClient.GetEtherAddressAsync();

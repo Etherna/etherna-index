@@ -17,7 +17,7 @@ using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.UserAgg;
 using Etherna.MongoDB.Driver.Linq;
 using Etherna.SwarmSdk.Models;
-using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -48,14 +48,9 @@ namespace Etherna.EthernaIndex.Services.Domain
             return (user, userSharedInfo);
         }
 
-        public async Task<UserSharedInfo> FindUserSharedInfoByAddressAsync(EthAddress address)
-        {
-            // Find user shared info.
-            return await sharedDbContext.UsersInfo.QueryElementsAsync(elements =>
-                elements.Where(u => u.EtherAddress == address ||                   //case: db and invoker are synced
-                                    u.EtherPreviousAddresses.Contains(address))    //case: db is ahead than invoker
-                        .FirstAsync());
-        }
+        public async Task<UserSharedInfo> FindUserSharedInfoByAddressAsync(EthAddress address) =>
+            await TryFindUserSharedInfoByAddressAsync(address) ??
+            throw new KeyNotFoundException($"User with address {address} not found");
 
         public async Task<(User?, UserSharedInfo?)> TryFindUserAsync(EthAddress address)
         {
@@ -68,8 +63,11 @@ namespace Etherna.EthernaIndex.Services.Domain
 
         public async Task<UserSharedInfo?> TryFindUserSharedInfoByAddressAsync(EthAddress address)
         {
-            try { return await FindUserSharedInfoByAddressAsync(address); }
-            catch (InvalidOperationException) { return null; }
+            // Find user shared info.
+            return await sharedDbContext.UsersInfo.QueryElementsAsync(elements =>
+                elements.Where(u => u.EtherAddress == address ||                   //case: db and invoker are synced
+                                    u.EtherPreviousAddresses.Contains(address))    //case: db is ahead than invoker
+                        .FirstOrDefaultAsync());
         }
     }
 }
