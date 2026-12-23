@@ -26,7 +26,7 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
         public const int CurrentTitleMaxLength = VideoManifestMetadata.TitleMaxLength;
 
         // Fields.
-        private List<ValidationError> _validationErrors = new();
+        private List<string> _validationErrors = [];
 
         // Constructors.
         public VideoManifest(SwarmReference manifestReference)
@@ -41,15 +41,15 @@ namespace Etherna.EthernaIndex.Domain.Models.VideoAgg
         public virtual bool? IsValid { get; private set; }
         public virtual SwarmReference ManifestReference { get; protected set; }
         public virtual VideoManifestMetadata? Metadata { get; protected set; }
-        public virtual IEnumerable<ValidationError> ValidationErrors
+        public virtual IEnumerable<string> ValidationErrors
         {
             get => _validationErrors;
-            protected set => _validationErrors = new List<ValidationError>(value ?? Array.Empty<ValidationError>());
+            protected set => _validationErrors = [..value ?? []];
         }
         public virtual DateTime? ValidationTime { get; private set; }
 
         // Internal methods.
-        internal virtual void FailedValidation(IEnumerable<ValidationError> validationErrors)
+        internal virtual void FailedValidation(IEnumerable<string> validationErrors)
         {
             IsValid = false;
             Metadata = null;

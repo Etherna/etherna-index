@@ -13,11 +13,8 @@
 // If not, see <https://www.gnu.org/licenses/>.
 
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
-using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
-using System;
 using Xunit;
-using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
 namespace Etherna.EthernaIndex.Domain.Models
 {
@@ -46,33 +43,25 @@ namespace Etherna.EthernaIndex.Domain.Models
         public void FailedValidation_ReplacesErrorsOfPreviousValidation()
         {
             // Arrange.
-            manifest.FailedValidation([new(ValidationErrorType.Unknown, "Unknown Error")]);
+            manifest.FailedValidation(["Unknown Error"]);
 
             // Action.
-            manifest.FailedValidation([new(ValidationErrorType.InvalidVideoSource, "Invalid Source Video")]);
+            manifest.FailedValidation(["Invalid Source Video"]);
 
             // Assert.
-            Assert.Equal(ValidationErrorType.InvalidVideoSource, Assert.Single(manifest.ValidationErrors).ErrorType);
+            Assert.Equal("Invalid Source Video", Assert.Single(manifest.ValidationErrors));
         }
 
         [Fact]
         public void FailedValidation_SetValidationFields()
         {
             // Action.
-            manifest.FailedValidation(
-            [
-                new(ValidationErrorType.Unknown, "Unknown Error"),
-                new(ValidationErrorType.InvalidVideoSource, "Invalid Source Video")
-            ]);
+            manifest.FailedValidation(["Unknown Error", "Invalid Source Video"]);
 
             // Assert.
             Assert.False(manifest.IsValid);
-            Assert.Contains(manifest.ValidationErrors,
-                i => i.ErrorType == ValidationErrorType.Unknown &&
-                    i.ErrorMessage.Equals("Unknown Error", StringComparison.Ordinal));
-            Assert.Contains(manifest.ValidationErrors,
-                i => i.ErrorType == ValidationErrorType.InvalidVideoSource &&
-                    i.ErrorMessage.Equals("Invalid Source Video", StringComparison.Ordinal));
+            Assert.Contains("Unknown Error", manifest.ValidationErrors);
+            Assert.Contains("Invalid Source Video", manifest.ValidationErrors);
             Assert.NotNull(manifest.ValidationTime);
         }
 

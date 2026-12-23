@@ -14,6 +14,7 @@
 
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
+using Etherna.EthernaIndex.Persistence.Serializers;
 using Etherna.MongoDB.Bson;
 using Etherna.MongoDB.Bson.Serialization;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
@@ -34,10 +35,32 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
     {
         public void Register(IDbContextEngine dbContextEngine)
         {
+            /* Until v0.4.0 a validation error was a model of its own, with the type of the error beside its message:
+             * the secondary schemas read the documents it stored into their messages. */
             dbContextEngine.MapRegistry.AddModelMap<VideoManifest>(
-                "d2ee14f7-2223-47e1-8b05-1426995d3233") //v0.3.15
+                "6427eadd-cb1a-4640-9405-d01816b3feef") //v0.4.0
+                .AddSecondarySchema(
+                    "d2ee14f7-2223-47e1-8b05-1426995d3233", //v0.3.15
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    })
                 .AddSecondarySchema(
                     "4d75fd4f-157a-4c0f-a5fa-e8a17ed28887", //v0.3.12
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                         {
                             if (m.ExtraElements is null)
@@ -51,6 +74,15 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         })
                 .AddSecondarySchema(
                     "c32a815b-4667-4534-8276-eb3c1d812d09", //v0.3.9
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                     {
                         if (m.ExtraElements is null)
@@ -68,6 +100,15 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     })
                 .AddSecondarySchema(
                     "a48b92d6-c02d-4b1e-b1b0-0526c4bcaa6e", //v0.3.4
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+                    },
                     fixDeserializedModelFunc: (_, m) =>
                     {
                         if (m.ExtraElements is null)
@@ -122,6 +163,11 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     mm =>
                     {
                         mm.AutoMap();
+
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
 
                         // Set renamed members.
                         mm.GetMemberMap(m => m.ValidationErrors).SetElementName("ErrorValidationResults");
@@ -181,6 +227,11 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     {
                         mm.AutoMap();
 
+                        // A validation error was a document: only its message is read.
+                        mm.GetMemberMap(m => m.ValidationErrors).SetSerializer(
+                            new IEnumerableDeserializingAsCollectionSerializer<IEnumerable<string>, string, List<string>>(
+                                new ValidationErrorDocumentSerializer()));
+
                         // Set renamed members.
                         mm.GetMemberMap(m => m.ValidationErrors).SetElementName("ErrorValidationResults");
                     },
@@ -233,9 +284,6 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
 
                         return Task.FromResult(m);
                     });
-
-            dbContextEngine.MapRegistry.AddModelMap<ValidationError>(
-                "f555eaa8-d8e1-4f23-a402-8b9ac5930832"); //v0.3.0
 
             /* Until v0.4.0 the metadata of a manifest were kept in models of their own for each schema version of
              * the manifest: the secondary schemas read the documents those models stored into the single one. */

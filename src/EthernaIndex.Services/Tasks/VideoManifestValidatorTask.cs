@@ -25,7 +25,6 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
-using ValidationError = Etherna.EthernaIndex.Domain.Models.VideoAgg.ValidationError;
 
 namespace Etherna.EthernaIndex.Services.Tasks
 {
@@ -51,7 +50,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             logger.VideoManifestValidationStarted(videoId, manifestReference);
 
             VideoManifestMetadata videoMetadata;
-            var validationErrors = new List<ValidationError>();
+            var validationErrors = new List<string>();
 
             // Get published video manifest.
             /* Fetch it from swarm before reading models from db: the fetch can be slow, and the models
@@ -107,9 +106,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
                 //unresolvable paths (EID-252).
                 if (publishedVideoManifest.SchemaVersion is { Major: < 2 })
                 {
-                    validationErrors.Add(new ValidationError(
-                        ValidationErrorType.UnsupportedManifestVersion,
-                        $"Manifest schema v{publishedVideoManifest.SchemaVersion} is not supported"));
+                    validationErrors.Add($"Manifest schema v{publishedVideoManifest.SchemaVersion} is not supported");
 
                     video.FailedManifestValidation(videoManifest, validationErrors);
                     await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -160,7 +157,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             else
             {
                 validationErrors.AddRange(publishedVideoManifest.ValidationErrors
-                    .Select(ve => new ValidationError(ve.ErrorType, ve.ErrorMessage)));
+                    .Select(ve => ve.ErrorMessage));
 
                 video.FailedManifestValidation(videoManifest, validationErrors);
                 await indexDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -31,7 +31,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
-using ValidationError = Etherna.Sdk.Tools.Video.Models.ValidationError;
 using Video = Etherna.EthernaIndex.Domain.Models.Video;
 using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
@@ -203,8 +202,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Assert.
             Assert.False(videoManifest.IsValid);
             Assert.NotNull(videoManifest.ValidationTime);
-            Assert.Contains(videoManifest.ValidationErrors,
-                i => i.ErrorType == ValidationErrorType.UnsupportedManifestVersion);
+            Assert.Equal("Manifest schema v1.2 is not supported", Assert.Single(videoManifest.ValidationErrors));
             Assert.Null(videoManifest.Metadata);
             Assert.Contains(video.VideoManifests,
                 i => i.ManifestReference == manifestReference);
@@ -225,9 +223,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Assert.
             Assert.False(videoManifest.IsValid);
             Assert.NotNull(videoManifest.ValidationTime);
-            Assert.Contains(videoManifest.ValidationErrors,
-                i => i.ErrorMessage == "Unable to parse json" &&
-                    i.ErrorType == ValidationErrorType.JsonConvert);
+            Assert.Equal("Unable to parse json", Assert.Single(videoManifest.ValidationErrors));
             Assert.Contains(video.VideoManifests,
                 i => i.ManifestReference == manifestReference);
             Assert.Null(video.LastValidManifest);
@@ -250,7 +246,7 @@ namespace Etherna.EthernaIndex.Services.Tasks
             // Assert.
             Assert.False(videoManifest.IsValid);
             Assert.NotNull(videoManifest.ValidationTime);
-            Assert.Equal(ValidationErrorType.UnreachableContent, Assert.Single(videoManifest.ValidationErrors).ErrorType);
+            Assert.Equal("Manifest content can't be retrieved from Swarm", Assert.Single(videoManifest.ValidationErrors));
             Assert.Null(video.LastValidManifest);
             indexContext.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }

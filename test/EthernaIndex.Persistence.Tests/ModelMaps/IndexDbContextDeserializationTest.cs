@@ -22,7 +22,6 @@ using Etherna.MongoDB.Bson.Serialization;
 using Etherna.MongoDB.Driver;
 using Etherna.Scrinium.Core.Serialization.Serializers;
 using Etherna.Scrinium.Core.Utility;
-using Etherna.Sdk.Tools.Video.Models;
 using Etherna.SwarmSdk.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -30,9 +29,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using ValidationError = Etherna.EthernaIndex.Domain.Models.VideoAgg.ValidationError;
-using Video = Etherna.EthernaIndex.Domain.Models.Video;
-using VideoManifest = Etherna.EthernaIndex.Domain.Models.VideoAgg.VideoManifest;
 
 namespace Etherna.EthernaIndex.Persistence.ModelMaps
 {
@@ -642,6 +638,36 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
             {
                 var tests = new List<DeserializationTestElement<VideoManifest>>();
                 
+                // "6427eadd-cb1a-4640-9405-d01816b3feef" - v0.4.0
+                // invalid manifest, with its validation errors as messages
+                {
+                    var sourceDocument =
+                        """
+                        {
+                            "_id" : ObjectId("6b2aa229143740e31b8ef8c8"),
+                            "_s" : "6427eadd-cb1a-4640-9405-d01816b3feef",
+                            "CreationDateTime" : ISODate("2026-12-22T16:15:37.431+0000"),
+                            "IsValid" : false,
+                            "ManifestReference" : "a000000000000000000000000000000000000000000000000000000000000009",
+                            "Metadata" : null,
+                            "ValidationErrors" : [
+                                "The manifest is not a json object"
+                            ],
+                            "ValidationTime" : ISODate("2026-12-22T16:15:38.033+0000")
+                        }
+                        """;
+
+                    var expectedManifestMock = new Mock<VideoManifest>();
+                    expectedManifestMock.Setup(m => m.Id).Returns("6b2aa229143740e31b8ef8c8");
+                    expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2026, 12, 22, 16, 15, 37, 431));
+                    expectedManifestMock.Setup(m => m.IsValid).Returns(false);
+                    expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("a000000000000000000000000000000000000000000000000000000000000009"));
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["The manifest is not a json object"]);
+                    expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2026, 12, 22, 16, 15, 38, 033));
+
+                    tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
+                }
+
                 // "d2ee14f7-2223-47e1-8b05-1426995d3233" - v0.3.15
                 // valid manifest v3, with its metadata as stored from v0.4.0: one model whatever the manifest version,
                 // with the variants and the audio renditions of the hls source and the nsfw marker
@@ -760,8 +786,42 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2026, 12, 20, 16, 00, 51, 386));
+
+                    tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
+                }
+
+                // "d2ee14f7-2223-47e1-8b05-1426995d3233" - v0.3.15
+                // invalid manifest, with its validation errors as documents that carry the type of the error
+                {
+                    var sourceDocument =
+                        """
+                        {
+                            "_id" : ObjectId("6b2aa1be8464357006963efb"),
+                            "_s" : "d2ee14f7-2223-47e1-8b05-1426995d3233",
+                            "CreationDateTime" : ISODate("2026-12-22T16:13:50.056+0000"),
+                            "IsValid" : false,
+                            "ManifestReference" : "a000000000000000000000000000000000000000000000000000000000000001",
+                            "Metadata" : null,
+                            "ValidationErrors" : [
+                                {
+                                    "_s" : "f555eaa8-d8e1-4f23-a402-8b9ac5930832",
+                                    "ErrorMessage" : "The manifest is not a json object",
+                                    "ErrorType" : "JsonConvert"
+                                }
+                            ],
+                            "ValidationTime" : ISODate("2026-12-22T16:13:50.679+0000")
+                        }
+                        """;
+
+                    var expectedManifestMock = new Mock<VideoManifest>();
+                    expectedManifestMock.Setup(m => m.Id).Returns("6b2aa1be8464357006963efb");
+                    expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2026, 12, 22, 16, 13, 50, 056));
+                    expectedManifestMock.Setup(m => m.IsValid).Returns(false);
+                    expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("a000000000000000000000000000000000000000000000000000000000000001"));
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["The manifest is not a json object"]);
+                    expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2026, 12, 22, 16, 13, 50, 679));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
                 }
@@ -843,7 +903,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2024, 09, 05, 18, 45, 22, 917));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -926,7 +986,41 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
+                    expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2024, 09, 05, 18, 45, 22, 917));
+
+                    tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
+                }
+
+                // "4d75fd4f-157a-4c0f-a5fa-e8a17ed28887" - v0.3.12
+                // invalid manifest
+                {
+                    var sourceDocument =
+                        """
+                        {
+                            "_id" : ObjectId("66d9fc4221511c9bec47bf0b"),
+                            "_m" : "4d75fd4f-157a-4c0f-a5fa-e8a17ed28887",
+                            "CreationDateTime" : ISODate("2024-09-05T18:45:22.328+0000"),
+                            "IsValid" : false,
+                            "ManifestHash" : "bedaab2bd0d90f1afcfe5e45dea72d9fbe8aeddc63c175c08c4a926d235a2a3b",
+                            "Metadata" : null,
+                            "ValidationErrors" : [
+                                {
+                                    "_m" : "f555eaa8-d8e1-4f23-a402-8b9ac5930832",
+                                    "ErrorMessage" : "Thumbnail has wrong width",
+                                    "ErrorType" : "InvalidThumbnailSource"
+                                }
+                            ],
+                            "ValidationTime" : ISODate("2024-09-05T18:45:22.917+0000")
+                        }
+                        """;
+
+                    var expectedManifestMock = new Mock<VideoManifest>();
+                    expectedManifestMock.Setup(m => m.Id).Returns("66d9fc4221511c9bec47bf0b");
+                    expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2024, 09, 05, 18, 45, 22, 328));
+                    expectedManifestMock.Setup(m => m.IsValid).Returns(false);
+                    expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("bedaab2bd0d90f1afcfe5e45dea72d9fbe8aeddc63c175c08c4a926d235a2a3b"));
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["Thumbnail has wrong width"]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2024, 09, 05, 18, 45, 22, 917));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -963,7 +1057,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2023, 07, 16, 15, 08, 38, 008));
                     expectedManifestMock.Setup(m => m.IsValid).Returns(false);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("765a93649a58db3a4a85d800aa8111b13c7082e081b5ea186885d95cdd232dcb"));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([new ValidationError(ValidationErrorType.MissingTitle)]);
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["MissingTitle"]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2023, 07, 16, 15, 09, 21, 700));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1042,7 +1136,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2023, 07, 16, 14, 32, 14, 321));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1108,7 +1202,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2023, 07, 16, 14, 32, 14, 321));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1193,7 +1287,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2023, 07, 16, 15, 14, 27, 404));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1249,7 +1343,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2022, 08, 31, 18, 50, 26, 067));
                     expectedManifestMock.Setup(m => m.IsValid).Returns(false);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("765a93649a58db3a4a85d800aa8111b13c7082e081b5ea186885d95cdd232dcb"));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([new ValidationError(ValidationErrorType.MissingTitle)]);
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["MissingTitle"]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2022, 08, 31, 18, 50, 26, 473));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1318,7 +1412,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
 
                         expectedManifestMock.Setup(m => m.Metadata).Returns(metadataMock.Object);
                     }
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2022, 08, 31, 18, 50, 26, 473));
 
                     tests.Add(new DeserializationTestElement<VideoManifest>(sourceDocument, expectedManifestMock.Object));
@@ -1370,7 +1464,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     var expectedManifestMock = new Mock<VideoManifest>();
                     expectedManifestMock.Setup(m => m.Id).Returns("625df43c74679c25b6c157ed");
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2022, 04, 18, 23, 29, 00, 919));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([new ValidationError(ValidationErrorType.MissingTitle)]);
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["MissingTitle"]);
                     expectedManifestMock.Setup(m => m.IsValid).Returns(false);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("568863d1a27feb3682b720d43cebd723ee09ce57c538831bf94bafc9408871c9"));
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2022, 04, 18, 23, 29, 06, 299));
@@ -1422,7 +1516,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     var expectedManifestMock = new Mock<VideoManifest>();
                     expectedManifestMock.Setup(m => m.Id).Returns("625df43c74679c25b6c157ed");
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2022, 04, 18, 23, 29, 00, 919));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.IsValid).Returns(true);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("568863d1a27feb3682b720d43cebd723ee09ce57c538831bf94bafc9408871c9"));
                     {
@@ -1496,7 +1590,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     var expectedManifestMock = new Mock<VideoManifest>();
                     expectedManifestMock.Setup(m => m.Id).Returns("622e619a0a7a47231a0ec7b5");
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2022, 03, 13, 21, 26, 50, 359));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([new ValidationError(ValidationErrorType.MissingTitle)]);
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(["MissingTitle"]);
                     expectedManifestMock.Setup(m => m.IsValid).Returns(false);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("ce601b421535419ae5c536d736075afb9eaac39e304c75357ef9312251704232"));
                     expectedManifestMock.Setup(m => m.ValidationTime).Returns(new DateTime(2022, 03, 13, 21, 26, 50, 455));
@@ -1553,7 +1647,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
                     var expectedManifestMock = new Mock<VideoManifest>();
                     expectedManifestMock.Setup(m => m.Id).Returns("622e619a0a7a47231a0ec7b5");
                     expectedManifestMock.Setup(m => m.CreationDateTime).Returns(new DateTime(2022, 03, 13, 21, 26, 50, 359));
-                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns(Array.Empty<ValidationError>());
+                    expectedManifestMock.Setup(m => m.ValidationErrors).Returns([]);
                     expectedManifestMock.Setup(m => m.IsValid).Returns(true);
                     expectedManifestMock.Setup(m => m.ManifestReference).Returns(new SwarmReference("ce601b421535419ae5c536d736075afb9eaac39e304c75357ef9312251704232"));
                     {

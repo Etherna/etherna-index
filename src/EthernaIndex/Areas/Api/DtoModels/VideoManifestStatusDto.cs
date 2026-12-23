@@ -35,7 +35,7 @@ namespace Etherna.EthernaIndex.Areas.Api.DtoModels
                 throw new InvalidOperationException("Video must contain the manifest");
 
             ErrorDetails = videoManifest.ValidationErrors
-                .Select(i => new ErrorDetailDto(i.ErrorMessage, i.ErrorType));
+                .Select(e => new ErrorDetailDto(e));
             Hash = videoManifest.ManifestReference;
             IsValid = videoManifest.IsValid;
             ValidationTime = videoManifest.ValidationTime;
