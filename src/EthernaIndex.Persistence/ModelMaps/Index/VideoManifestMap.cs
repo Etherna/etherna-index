@@ -16,7 +16,6 @@ using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.Domain.Models.VideoAgg;
 using Etherna.EthernaIndex.Persistence.Serializers;
 using Etherna.MongoDB.Bson;
-using Etherna.MongoDB.Bson.Serialization;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
 using Etherna.Scrinium.Core;
 using Etherna.Scrinium.Core.Options;
@@ -323,7 +322,20 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         // The sources were a dictionary from the width to the reference: the fix function reads it.
                         mm.UnmapMember(t => t.Sources);
                     },
-                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async)
+                    fixDeserializedModelFunc: (_, t) =>
+                    {
+                        if (t.ExtraElements is not null &&
+                            t.ExtraElements.TryGetValue("Sources", out var sourcesObj))
+                            ReflectionHelper.SetValue(
+                                t,
+                                tt => tt.Sources,
+                                ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
+                                    int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
+                                    SwarmReference.FromString((string)s.Value),
+                                    null)));
+
+                        return Task.FromResult(t);
+                    })
                 .AddFallbackSchema(mm => //dev (pre v0.3.0), published for WAM event
                     {
                         mm.AutoMap();
@@ -334,7 +346,20 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                         // The sources were a dictionary from the width to the reference: the fix function reads it.
                         mm.UnmapMember(t => t.Sources);
                     },
-                    fixDeserializedModelFunc: FixThumbnailOfManifestV1Async);
+                    fixDeserializedModelFunc: (_, t) =>
+                    {
+                        if (t.ExtraElements is not null &&
+                            t.ExtraElements.TryGetValue("Sources", out var sourcesObj))
+                            ReflectionHelper.SetValue(
+                                t,
+                                tt => tt.Sources,
+                                ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
+                                    int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
+                                    SwarmReference.FromString((string)s.Value),
+                                    null)));
+
+                        return Task.FromResult(t);
+                    });
 
             dbContextEngine.MapRegistry.AddModelMap<ImageSource>(
                 "60a7b931-7963-4064-8d0d-c5cac866589a") //v0.4.0
@@ -347,11 +372,50 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                     "91231db0-aded-453e-8178-f28a0a19776a") //v0.3.9, manifest v2
                 .AddSecondarySchema(
                     "ca9caff9-df18-4101-a362-f8f449bb2aac", //v0.3.0, manifest v1
-                    InitializeSourceOfManifestV1Schema,
-                    fixDeserializedModelFunc: FixSourceOfManifestV1Async)
-                .AddFallbackSchema( //dev (pre v0.3.0), published for WAM event
-                    InitializeSourceOfManifestV1Schema,
-                    fixDeserializedModelFunc: FixSourceOfManifestV1Async);
+                    mm =>
+                    {
+                        mm.AutoMap();
+
+                        // The path was the reference of the content.
+                        mm.GetMemberMap(s => s.Path).SetElementName("Reference");
+
+                        // The size could be stored as null: the fix function reads it.
+                        mm.UnmapMember(s => s.Size);
+                    },
+                    fixDeserializedModelFunc: (_, s) =>
+                    {
+                        //a manifest v1 had mp4 sources only, and didn't declare their type
+                        s.Type = "mp4";
+
+                        if (s.ExtraElements is not null &&
+                            s.ExtraElements.TryGetValue("Size", out var sizeObj) &&
+                            sizeObj is not null)
+                            s.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
+
+                        return Task.FromResult(s);
+                    })
+                .AddFallbackSchema(mm => //dev (pre v0.3.0), published for WAM event
+                    {
+                        mm.AutoMap();
+
+                        // The path was the reference of the content.
+                        mm.GetMemberMap(s => s.Path).SetElementName("Reference");
+
+                        // The size could be stored as null: the fix function reads it.
+                        mm.UnmapMember(s => s.Size);
+                    },
+                    fixDeserializedModelFunc: (_, s) =>
+                    {
+                        //a manifest v1 had mp4 sources only, and didn't declare their type
+                        s.Type = "mp4";
+
+                        if (s.ExtraElements is not null &&
+                            s.ExtraElements.TryGetValue("Size", out var sizeObj) &&
+                            sizeObj is not null)
+                            s.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
+
+                        return Task.FromResult(s);
+                    });
 
             dbContextEngine.MapRegistry.AddModelMap<VideoSourceAudioRendition>(
                 "efe776b0-66bd-488a-8aee-0367ef8133b5"); //v0.4.0
@@ -424,45 +488,5 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps.Index
                 });
                 config.AddModelMap<VideoManifest>("1ca89e6c-716c-4936-b7dc-908c057a3e41", _ => { });
             });
-
-        // Helpers.
-        private static Task<VideoSource> FixSourceOfManifestV1Async(IDbContext dbContext, VideoSource source)
-        {
-            //a manifest v1 had mp4 sources only, and didn't declare their type
-            source.Type = "mp4";
-
-            if (source.ExtraElements is not null &&
-                source.ExtraElements.TryGetValue("Size", out var sizeObj) &&
-                sizeObj is not null)
-                source.Size = Convert.ToInt64(sizeObj, CultureInfo.InvariantCulture);
-
-            return Task.FromResult(source);
-        }
-
-        private static Task<Thumbnail> FixThumbnailOfManifestV1Async(IDbContext dbContext, Thumbnail thumbnail)
-        {
-            if (thumbnail.ExtraElements is not null &&
-                thumbnail.ExtraElements.TryGetValue("Sources", out var sourcesObj))
-                ReflectionHelper.SetValue(
-                    thumbnail,
-                    t => t.Sources,
-                    ((Dictionary<string, object>)sourcesObj).Select(s => new ImageSource(
-                        int.Parse(s.Key.Replace("w", "", StringComparison.OrdinalIgnoreCase), CultureInfo.InvariantCulture),
-                        SwarmReference.FromString((string)s.Value),
-                        null)));
-
-            return Task.FromResult(thumbnail);
-        }
-
-        private static void InitializeSourceOfManifestV1Schema(BsonClassMap<VideoSource> mm)
-        {
-            mm.AutoMap();
-
-            // The path was the reference of the content.
-            mm.GetMemberMap(s => s.Path).SetElementName("Reference");
-
-            // The size could be stored as null: the fix function reads it.
-            mm.UnmapMember(s => s.Size);
-        }
     }
 }
