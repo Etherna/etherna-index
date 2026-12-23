@@ -12,9 +12,11 @@
 // You should have received a copy of the GNU Affero General Public License along with Etherna Index.
 // If not, see <https://www.gnu.org/licenses/>.
 
+using Elastic.Transport;
 using Etherna.EthernaIndex.ElasticSearch;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 using System;
 
 namespace Etherna.EthernaIndex.Extensions
@@ -30,7 +32,18 @@ namespace Etherna.EthernaIndex.Extensions
             using var scope = builder.ApplicationServices.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<IElasticSearchService>();
 
-            service.CreateIndexesAsync().Wait();
+            /* The search alone needs the indexes: an Elasticsearch that doesn't answer, or that refuses
+             * the creation, doesn't keep the host from starting. The log takes the message of the
+             * exception and not the exception: for the one of a call that timed out, the enricher
+             * of the exception details writes hundreds of lines on the self log. */
+            try
+            {
+                service.CreateIndexesAsync().GetAwaiter().GetResult();
+            }
+            catch (TransportException e)
+            {
+                Log.Error("Creation of the Elasticsearch indexes failed: {Reason}", e.Message);
+            }
 
             return builder;
         }

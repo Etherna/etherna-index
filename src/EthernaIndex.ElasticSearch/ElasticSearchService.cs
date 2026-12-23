@@ -15,6 +15,7 @@
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Core.Search;
 using Elastic.Clients.Elasticsearch.QueryDsl;
+using Elastic.Transport;
 using Etherna.EthernaIndex.Domain;
 using Etherna.EthernaIndex.Domain.Models;
 using Etherna.EthernaIndex.ElasticSearch.Documents;
@@ -36,6 +37,13 @@ namespace Etherna.EthernaIndex.ElasticSearch
         : IElasticSearchService
     {
         // Consts.
+        /// <summary>
+        /// Bound on each attempt of the index creation, the one call to Elasticsearch that the startup
+        /// of the host waits for: the default of the transport is 10 minutes, which is how long a node
+        /// that accepts the connection and never answers holds the call.
+        /// </summary>
+        public static readonly TimeSpan IndexCreationRequestTimeout = TimeSpan.FromSeconds(10);
+
         /// <summary>
         /// Defensive bound on the amount of comment entities loaded from the database while
         /// filling <see cref="MaxIndexedCommentsTotalChars"/>, to keep memory usage bounded.
@@ -101,7 +109,15 @@ namespace Etherna.EthernaIndex.ElasticSearch
 
         public async Task CreateIndexesAsync()
         {
-            await client.Indices.CreateAsync<VideoDocument>(options.VideosIndexName,
+            /* The retries on the other nodes stop once the max retry timeout is over, and it is the
+             * request timeout itself when not set: leave the call the time to try every node. */
+            var requestConfiguration = new RequestConfiguration
+            {
+                MaxRetryTimeout = IndexCreationRequestTimeout * client.ElasticsearchClientSettings.NodePool.Nodes.Count,
+                RequestTimeout = IndexCreationRequestTimeout
+            };
+
+            var response = await client.Indices.CreateAsync<VideoDocument>(options.VideosIndexName,
                 index => index.Mappings(maps =>
                     maps.Properties(props =>
                     {
@@ -134,7 +150,18 @@ namespace Etherna.EthernaIndex.ElasticSearch
                         props.Text(v => v.Title);
                         props.LongNumber(v => v.TotDownvotes);
                         props.LongNumber(v => v.TotUpvotes);
-                    })));
+                    }))
+                    .RequestConfiguration(requestConfiguration));
+
+            // An index that already exists is the answer to every creation but the first one.
+            if (!response.IsValidResponse &&
+                response.ElasticsearchServerError?.Error?.Type != "resource_already_exists_exception")
+            {
+                if (response.TryGetOriginalException(out var exception) &&
+                    exception is not null)
+                    throw exception;
+                throw new InvalidOperationException(response.DebugInformation);
+            }
         }
 
         public async Task DeleteVideoAsync(Video video)
