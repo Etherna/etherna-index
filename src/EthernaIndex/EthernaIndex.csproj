@@ -41,23 +41,35 @@
     <None Include="..\..\README.md" />
   </ItemGroup>
 
-  <Target Name="DeleteDist" AfterTargets="Clean">
-    <RemoveDir Directories="wwwroot\dist" />
-  </Target>
+  <!-- The npm bundle is listed by AddNpmBundleToContent: the Content items of the SDK are listed when the project is
+       evaluated, before npm writes it, and before the Clean of a rebuild deletes it. -->
+  <ItemGroup>
+    <Content Remove="wwwroot\dist\**" />
+    <Content Update="package.json;package-lock.json" CopyToPublishDirectory="Never" />
+    <NpmBundleInput Include="Static\**;package.json;package-lock.json;node_modules\.package-lock.json" />
+    <NpmBundleOutput Include="wwwroot\dist\css\site.css;wwwroot\dist\js\site.js" />
+    <NpmBundleStamp Include="$(BaseIntermediateOutputPath)npm-bundle.stamp" />
+  </ItemGroup>
 
-  <Target Name="DebugRunInstall" BeforeTargets="Build" Condition="'$(Configuration)' == 'Debug' And (!Exists('wwwroot\dist') Or !Exists('node_modules'))">
-    <Exec Command="npm install" />
-    <Exec Command="npm run build-production" />
-  </Target>
-
-  <Target Name="DebugRunBundler" BeforeTargets="Build" Condition="'$(Configuration)' == 'Debug' And Exists('node_modules')">
-    <Message Importance="High" Text="Compiling bundle..." />
-    <Exec Command="npm run build-production" />
-  </Target>
-
-  <Target Name="ReleaseRunInstall" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release'">
+  <Target Name="NpmInstall" Condition="'$(DesignTimeBuild)' != 'true'" Inputs="package.json;package-lock.json" Outputs="node_modules\.package-lock.json">
     <Exec Command="npm ci" />
-    <Exec Command="npm run build-production" />
+  </Target>
+
+  <!-- The files of the bundle are inputs too: a watch rewrites them unminified, and the stamp tells them from the ones
+       this target wrote. -->
+  <Target Name="NpmBundle" Condition="'$(DesignTimeBuild)' != 'true'" DependsOnTargets="NpmInstall" Inputs="@(NpmBundleInput);@(NpmBundleOutput)" Outputs="@(NpmBundleStamp)">
+    <Exec Command="npm run build" />
+    <Touch Files="@(NpmBundleStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="AddNpmBundleToContent" Condition="'$(DesignTimeBuild)' != 'true'" DependsOnTargets="NpmBundle" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <Content Include="@(NpmBundleOutput)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CleanNpmBundle" AfterTargets="Clean">
+    <RemoveDir Directories="wwwroot\dist" />
   </Target>
 
 </Project>

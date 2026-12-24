@@ -5,8 +5,7 @@
   "scripts": {
     "build-js": "esbuild Static/js/site.js --bundle --minify --format=iife --outdir=wwwroot/dist/js --entry-names=[name] --log-level=warning",
     "build-css": "sass Static/scss/site.scss:wwwroot/dist/css/site.css --style=compressed --no-source-map --quiet-deps --silence-deprecation=import,global-builtin,color-functions,if-function && postcss wwwroot/dist/css/site.css --use autoprefixer --replace --no-map",
-    "build-production": "npm run build-js && npm run build-css",
-    "build": "npm run build-production",
+    "build": "npm run build-js && npm run build-css",
     "watch": "esbuild Static/js/site.js --bundle --format=iife --outdir=wwwroot/dist/js --entry-names=[name] --watch",
     "watch-css": "sass --watch Static/scss/site.scss:wwwroot/dist/css/site.css --quiet-deps --silence-deprecation=import,global-builtin,color-functions,if-function"
   },
