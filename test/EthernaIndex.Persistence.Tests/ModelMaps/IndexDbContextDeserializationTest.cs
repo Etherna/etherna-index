@@ -23,7 +23,6 @@ using Etherna.MongoDB.Driver;
 using Etherna.Scrinium.Core.Serialization.Serializers;
 using Etherna.Scrinium.Core.Utility;
 using Etherna.SwarmSdk.Models;
-using Microsoft.Extensions.Logging;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -43,7 +42,7 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
         {
             // Setup dbContext.
             var eventDispatcherMock = new Mock<IEventDispatcher>();
-            var loggerMock = new Mock<ILogger<IndexDbContext>>();
+            var loggerMock = DbContextMockHelper.CreateLoggerMock<IndexDbContext>();
             dbContext = new IndexDbContext(eventDispatcherMock.Object, loggerMock.Object);
 
             DbContextMockHelper.InitializeDbContextMock(dbContext, mongoDatabaseMock);

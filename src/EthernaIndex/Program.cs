@@ -401,7 +401,9 @@ namespace Etherna.EthernaIndex
                     options.ImplicitLazyLoad = ReactionMode.Throw;
                 })
 
-                .AddDbContext<ISharedDbContext, SharedDbContext>(options =>
+                .AddDbContext<ISharedDbContext, SharedDbContext>(
+                sp => new SharedDbContext(sp.GetRequiredService<ILogger<SharedDbContext>>()),
+                options =>
                 {
                     options.ConnectionString = config["ConnectionStrings:ServiceSharedDb"] ?? throw new ServiceConfigurationException();
                     options.ImplicitLazyLoad = ReactionMode.Throw;

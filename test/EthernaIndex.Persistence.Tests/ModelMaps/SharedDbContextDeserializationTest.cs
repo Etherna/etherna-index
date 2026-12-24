@@ -39,7 +39,8 @@ namespace Etherna.EthernaIndex.Persistence.ModelMaps
         public SharedDbContextDeserializationTest()
         {
             // Setup dbContext.
-            dbContext = new SharedDbContext();
+            var loggerMock = DbContextMockHelper.CreateLoggerMock<SharedDbContext>();
+            dbContext = new SharedDbContext(loggerMock.Object);
 
             DbContextMockHelper.InitializeDbContextMock(dbContext, mongoDatabaseMock);
         }
