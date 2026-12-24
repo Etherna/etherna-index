@@ -27,6 +27,7 @@ using Etherna.Scrinium.Core.Serialization.Mapping;
 using Etherna.Scrinium.Core.Serialization.Modifiers;
 using Etherna.Scrinium.Core.Tasks;
 using Etherna.Scrinium.Core.Utility;
+using Microsoft.Extensions.Logging;
 using Moq;
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,22 @@ namespace Etherna.EthernaIndex.Persistence.Helpers
 {
     public static class DbContextMockHelper
     {
+        /// <summary>
+        /// Create the logger of a db context under test, which fails the test that logs a warning or worse
+        /// </summary>
+        public static Mock<ILogger<TDbContext>> CreateLoggerMock<TDbContext>()
+            where TDbContext : DbContext
+        {
+            /* Scrinium reads a document whose schema id no schema of its model declares all the same, with
+             * the active schema, or as its id alone when it is a reference, and a warning is all it leaves
+             * of it. The mock enables the warnings and has no setup to log one: the read fails there. */
+            var loggerMock = new Mock<ILogger<TDbContext>>(MockBehavior.Strict);
+            loggerMock.Setup(l => l.IsEnabled(It.IsAny<LogLevel>()))
+                .Returns<LogLevel>(level => level >= LogLevel.Warning);
+
+            return loggerMock;
+        }
+
         [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Need to keep objects after test construction")]
         public static void InitializeDbContextMock(DbContext dbContext, Mock<IMongoDatabase>? mongoDatabaseMock = null)
         {

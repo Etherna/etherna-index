@@ -18,6 +18,7 @@ using Etherna.EthernaIndex.Persistence.Repositories;
 using Etherna.Scrinium.Core;
 using Etherna.Scrinium.Core.Repositories;
 using Etherna.Scrinium.Core.Serialization;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +26,8 @@ using System.Reflection;
 
 namespace Etherna.EthernaIndex.Persistence
 {
-    public class SharedDbContext : DbContext, ISharedDbContext
+    public class SharedDbContext(ILogger<SharedDbContext> logger)
+        : DbContext(logger), ISharedDbContext
     {
         // Consts.
         private const string ModelMapsNamespace = "Etherna.EthernaIndex.Persistence.ModelMaps.SsoShared";
